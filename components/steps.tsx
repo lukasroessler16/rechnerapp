@@ -527,7 +527,18 @@ function DetailWahl({
 
   return (
     <div className={`detail-wahl${gesperrt ? " gesperrt" : ""}`}>
-      <span className="wahl-label">{label}</span>
+      {/*
+       * Kopfzeile statt Beschriftung unter jedem Bild: Bei sechs Varianten
+       * nebeneinander ist für zwei Zeilen Text unter einer Kachel kein Platz,
+       * und reservierter Leerraum unter den übrigen fünf macht die Seite
+       * unruhig. Der Titel der gewählten Variante steht deshalb oben neben
+       * dem Namen des Anschlusses – sichtbar wird er weiterhin erst durch
+       * das Anklicken.
+       */}
+      <div className="wahl-kopf">
+        <span className="wahl-label">{label}</span>
+        <span className="wahl-gewaehlt">{aktiv.titel}</span>
+      </div>
       <div
         className="bilder"
         role="radiogroup"
@@ -554,7 +565,6 @@ function DetailWahl({
               onClick={() => onChange(o.wert)}
             >
               <Detailbild bildId={o.bildId} bauteil={bauteil} />
-              <span className="bild-titel">{gewaehlt ? o.titel : ""}</span>
             </button>
           );
         })}

@@ -367,38 +367,51 @@ p.schritt-hilfe { margin: 0 0 16px; color: var(--ink-soft); font-size: 13.5px; }
 
 /* Detail-Auswahl mit Bildvorschau */
 /* ---------- Detailauswahl: Bilder zum Anklicken ---------- */
-.detail-wahl { margin-bottom: 18px; }
-.detail-wahl .wahl-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 6px;
+.detail-wahl { margin-bottom: 14px; }
+.detail-wahl .wahl-kopf {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 5px;
 }
-.detail-wahl .bilder { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail-wahl .wahl-label { font-size: 13px; font-weight: 600; }
+/* Titel der gewählten Variante – erscheint erst durch das Anklicken */
+.detail-wahl .wahl-gewaehlt { font-size: 12.5px; color: #1c64c4; }
+/*
+ * Alle Varianten eines Anschlusses in EINER Zeile, gleich breit: Die Reihe
+ * soll sich auf einen Blick vergleichen lassen. Erst auf schmalen Geräten
+ * bricht sie in Spalten um.
+ */
+.detail-wahl .bilder {
+  display: grid;
+  /*
+   * Feste Spaltenzahl statt „so viele wie Varianten": Ein Anschluss mit vier
+   * Varianten bekäme sonst deutlich breitere Kacheln als einer mit sechs,
+   * und die Reihen stünden ungleich untereinander.
+   */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
 .bild-knopf {
-  flex: 0 0 106px;
   border: 1.5px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: #fff;
-  padding: 5px 5px 3px;
+  padding: 3px;
   cursor: pointer;
   font: inherit;
   color: inherit;
-  text-align: center;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
 }
-.bild-knopf:hover:not(:disabled) { border-color: #9bb6d4; }
-.bild-knopf svg { width: 100%; height: auto; display: block; }
-.bild-knopf.gewaehlt { border-color: #1c64c4; box-shadow: 0 0 0 2px #cfe0f5; }
-/* Platz für zwei Zeilen, damit die Reihe beim Umschalten nicht springt */
-.bild-titel {
-  display: block;
-  min-height: 2.5em;
-  margin-top: 3px;
-  font-size: 11.5px;
-  line-height: 1.22;
-  color: var(--ink);
-  font-weight: 600;
+.bild-knopf:hover:not(:disabled) { border-color: #9bb6d4; background: #f7faff; }
+.bild-knopf svg { width: 100%; height: auto; display: block; border-radius: 5px; }
+.bild-knopf.gewaehlt {
+  border-color: #1c64c4;
+  background: #eef4fd;
+  box-shadow: 0 0 0 2px #cfe0f5;
+}
+@media (max-width: 860px) {
+  .detail-wahl .bilder { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ---------- Öffnungsliste ---------- */

@@ -314,10 +314,10 @@ export const DetailDeckeRechts = (p: BildProps) => <DeckeDurch {...p} seiten="re
 export function DetailWandWeiter({ geplant }: BildProps) {
   return (
     <Bild titel="Wand läuft weiter">
-      <Flaeche arten={["wand", "stuetze", "traeger"]} geplant={geplant} x="30" y="4" width="16" height="52" />
-      <line x1="26" y1="30" x2="50" y2="30" stroke={kante} strokeDasharray="3 2" />
-      <line x1="36" y1="8" x2="36" y2="40" stroke={stahl} strokeWidth="2.4" />
-      <line x1="40" y1="20" x2="40" y2="52" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+      <Flaeche arten={["wand", "stuetze", "traeger"]} geplant={geplant} x="24" y="4" width="32" height="52" />
+      <line x1="18" y1="30" x2="62" y2="30" stroke={kante} strokeDasharray="3 2" />
+      <line x1="33" y1="8" x2="33" y2="40" stroke={stahl} strokeWidth="2.8" />
+      <line x1="47" y1="20" x2="47" y2="52" stroke={stahl} strokeWidth="2.8" opacity="0.55" />
     </Bild>
   );
 }
@@ -329,14 +329,14 @@ export function DetailFreierRand({ geplant }: BildProps) {
       <Flaeche
         arten={["wand", "stuetze", "traeger", "platte", "fundament"]}
         geplant={geplant}
-        x="30"
+        x="24"
         y="4"
-        width="16"
+        width="32"
         height="52"
       />
-      <path d="M 34 34 V 10 H 42 V 34" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <line x1="34" y1="18" x2="34" y2="52" stroke={stahl} strokeWidth="1.6" opacity="0.5" />
-      <line x1="42" y1="18" x2="42" y2="52" stroke={stahl} strokeWidth="1.6" opacity="0.5" />
+      <path d="M 31 36 V 11 H 49 V 36" fill="none" stroke={stahl} strokeWidth="2.8" />
+      <line x1="31" y1="22" x2="31" y2="52" stroke={stahl} strokeWidth="1.8" opacity="0.5" />
+      <line x1="49" y1="22" x2="49" y2="52" stroke={stahl} strokeWidth="1.8" opacity="0.5" />
     </Bild>
   );
 }
