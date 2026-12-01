@@ -332,8 +332,8 @@ export const einzelfundament: Bauteilmodul = {
       label: "Stütze darüber",
       standard: "ortbeton",
       optionen: [
-        { wert: "ortbeton", titel: "Ortbetonstütze", bildId: "decke_ueber" },
-        { wert: "fertigteil", titel: "Fertigteilstütze (Köcher)", bildId: "wand_weiter" },
+        { wert: "ortbeton", titel: "Ortbetonstütze", bildId: "fundament_ortbeton" },
+        { wert: "fertigteil", titel: "Fertigteilstütze (Köcher)", bildId: "fundament_koecher" },
         { wert: "keine", titel: "keine / später", bildId: "freier_rand" },
       ],
     },

@@ -31,18 +31,39 @@ await seite.click("text=Weiter →");
 await seite.click("text=+ Öffnung hinzufügen");
 await seite.waitForSelector("text=Automatisch berücksichtigte Details");
 
-// Schritt 4: Anschlüsse
+// Schritt 4: Anschlüsse – Auswahl durch Klick auf die Bilder
 await seite.click("text=Weiter →");
 await seite.waitForSelector("text=Anschluss unten");
+
+// Der Titel steht nur beim gewählten Bild: genau ein beschriftetes Bild je Detail
+const detailZahl = await seite.locator("section.schritt .detail-wahl, .detail-wahl").count();
+const beschriftet = await seite.locator(".bild-knopf.gewaehlt").count();
+if (beschriftet !== detailZahl)
+  throw new Error(
+    `Je Detail muss genau ein Bild gewählt sein: ${beschriftet} gewählt bei ${detailZahl} Details.`
+  );
+
+// Umschalten per Klick: Decke beidseits wählen und prüfen, dass der Titel mitwandert
+const obenGruppe = seite.locator('.detail-wahl:has-text("Anschluss oben")');
+await obenGruppe.locator('button[aria-label="Decke beidseits, Wand läuft weiter"]').click();
+await obenGruppe
+  .locator('.bild-knopf.gewaehlt[aria-label="Decke beidseits, Wand läuft weiter"]')
+  .waitFor();
+if ((await obenGruppe.locator(".bild-knopf.gewaehlt").count()) !== 1)
+  throw new Error("Nach dem Klick darf nur ein Bild je Detail gewählt sein.");
+// Zurück auf die Vorgabe, damit der Demo-Checkout unverändert läuft
+await obenGruppe.locator('button[aria-label="Decke oben, Wand endet"]').click();
 
 /* --- Schritt 5: Bewehrung je Stelle --- */
 await seite.click("text=Weiter →");
 await seite.waitForSelector("text=Flächenbewehrung");
 // Je Anschluss, je Öffnung und für die Fläche ein eigener Unterpunkt
 // (der Block „Für alle Stellen" oben zählt nicht mit – er hat keine Nummer)
+// Fläche, Anschluss oben, links, rechts und je Öffnung einer. Unten steht
+// keiner: Die Anschlusseisen in die Gründung gehören dem Bauteil darunter.
 const stellen = await seite.locator("section.stelle .stelle-nr").count();
-if (stellen < 6)
-  throw new Error(`Zu wenige Bewehrungs-Unterpunkte: ${stellen} (erwartet mindestens 6).`);
+if (stellen < 5)
+  throw new Error(`Zu wenige Bewehrungs-Unterpunkte: ${stellen} (erwartet mindestens 5).`);
 
 // Eine zu dünne Flächenbewehrung muss den Kauf sperren, nicht nur warnen
 await seite.click("text=Stabbewehrung");
@@ -110,7 +131,9 @@ if (zwei[1].masse.hoehe !== zwei[0].masse.hoehe || zwei[1].masse.dicke !== zwei[
 // Die Fuge ist auch in der Oberfläche nicht wählbar
 await seite.click("text=4 Anschlüsse");
 await seite.waitForSelector("text=Anschluss unten");
-const festeRaender = await seite.locator(".detail-wahl.gesperrt select[disabled]").count();
+const festeRaender = await seite
+  .locator(".detail-wahl.gesperrt .bild-knopf[disabled]")
+  .count();
 if (festeRaender !== 1)
   throw new Error(
     `Im letzten Abschnitt muss genau der linke Anschluss gesperrt sein, gesperrt: ${festeRaender}`
@@ -200,7 +223,8 @@ if (fehler.length) {
   process.exit(1);
 }
 console.log(
-  "E2E OK – Checkbox erzwungen (UI + Server), Bewehrung je Stelle wählbar und zu geringe " +
+  "E2E OK – Anschlüsse per Bildklick, Checkbox erzwungen (UI + Server), " +
+    "Bewehrung je Stelle wählbar und zu geringe " +
     "Wahl gesperrt, Abschnitte im Plan (7 Blätter) und als ZIP, automatischer Download läuft, " +
     "Paywall dicht (402), Webhook signaturgeschützt."
 );

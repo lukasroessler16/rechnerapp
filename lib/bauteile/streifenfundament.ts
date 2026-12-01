@@ -38,6 +38,8 @@ import { Ansicht, Bauteilmodul, Kontext, Zeichenelement } from "./typen";
 import {
   AS_KONSTRUKTIV_FUNDAMENT,
   C_MIN_UNTERGRUND,
+  STELLE,
+  anschlusseisen,
   fundamentDeckung,
   imRaster,
   stabRasterMitWahl,
@@ -335,8 +337,8 @@ export const streifenfundament: Bauteilmodul = {
       label: "Aufgehendes Bauteil",
       standard: "stahlbeton",
       optionen: [
-        { wert: "stahlbeton", titel: "Stahlbetonwand", bildId: "decke_ueber" },
-        { wert: "mauerwerk", titel: "Mauerwerk", bildId: "wand_weiter" },
+        { wert: "stahlbeton", titel: "Stahlbetonwand", bildId: "fundament_ortbeton" },
+        { wert: "mauerwerk", titel: "Mauerwerk", bildId: "fundament_mauerwerk" },
         { wert: "keine", titel: "keines / später", bildId: "freier_rand" },
       ],
     },
@@ -487,6 +489,18 @@ export const streifenfundament: Bauteilmodul = {
         asErf: Math.round(f.asQuerMin * 100) / 100,
         durchmesser: [8, 10, 12, 14, 16],
       },
+      ...(projekt.details.wandanschluss === "stahlbeton"
+        ? [
+            STELLE.anschluss(
+              projekt,
+              "anschluss",
+              "Anschluss aufgehende Wand",
+              "Die Steckeisen für die aufgehende Stahlbetonwand – abgewinkelt, je " +
+                "Bewehrungslage der Wand. Sie werden mit dem Fundament eingelegt und " +
+                "gehören deshalb in diese Liste."
+            ),
+          ]
+        : []),
       {
         id: "laengs",
         titel: "Längsbewehrung",
@@ -555,13 +569,21 @@ export const streifenfundament: Bauteilmodul = {
 
     /* ---- 3) Anschluss der aufgehenden Wand ---- */
     k.s.gruppe("Anschluss Wand", "anschluss");
-    // Bewusst OHNE eigene Position: Die Steckeisen der aufgehenden Wand
-    // gehören zum Bauteil „Wand" und sind dort als Anschlussbewehrung
-    // bereits enthalten – sonst würde derselbe Stahl doppelt bestellt.
-    if (projekt.details.wandanschluss === "stahlbeton")
+    /*
+     * Die Steckeisen der aufgehenden Wand gehören in DIESE Liste: Sie werden
+     * eingelegt, bevor das Fundament betoniert wird. Das Bauteil „Wand"
+     * rechnet sie deshalb bewusst nicht mit – wer beide Listen kauft, soll
+     * sie genau einmal bestellen.
+     */
+    if (projekt.details.wandanschluss === "stahlbeton") {
+      anschlusseisen(k, projekt.masse.laenge, "aufgehende Wand", "Anschluss Wand");
       k.hinweise.push(
-        "Die Anschlusseisen der aufgehenden Stahlbetonwand sind Teil des Bauteils „Wand“ (dort: Anschlussbewehrung Streifenfundament) und in dieser Liste bewusst nicht enthalten, damit sie nicht doppelt bestellt werden."
+        "Die Steckeisen für die aufgehende Stahlbetonwand sind in dieser Liste enthalten " +
+          "(Gruppe „Anschluss Wand“) und im Bauteil „Wand“ bewusst nicht, damit sie nicht " +
+          "doppelt bestellt werden. Sie sind vor dem Betonieren des Fundaments einzulegen; " +
+          "die freie Länge muss die Übergreifung mit der Wandbewehrung abdecken."
       );
+    }
     if (projekt.details.wandanschluss === "mauerwerk")
       k.hinweise.push(
         "Unter Mauerwerk sind keine Anschlusseisen erforderlich. Auf eine waagrechte Feuchtigkeitsabdichtung zwischen Fundament und Mauerwerk achten."

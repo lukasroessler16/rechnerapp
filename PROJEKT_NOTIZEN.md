@@ -111,6 +111,55 @@ heute Stabbewehrung gesetzt; wie eine Matte am Fundamentrand zu verankern
 ist (statt aufgebogener Stabenden, EC2 9.8.2.2), ist eine fachliche
 Festlegung – die gehört vom Partner entschieden, nicht erfunden.
 
+## Anschlussdetails per Bild, Türen, Anschlusseisen (November 2026)
+
+**Auswahl durch Klick auf das Bild.** Der Detailschritt zeigt alle Varianten
+nebeneinander (`DetailWahl` in `components/steps.tsx`, Radiogruppe aus
+`.bild-knopf`). Der Titel steht nur beim gewählten Bild – die anderen tragen
+ihn als `title` und `aria-label`, damit sie trotzdem lesbar und prüfbar sind.
+Die Beschriftungszeile ist auf zwei Zeilen Höhe reserviert, sonst springt die
+Reihe beim Umschalten.
+
+**Das geplante Bauteil ist blau, Bestand blass und gestrichelt.** Dasselbe
+Bild wird von mehreren Bauteilen benutzt – der Deckenanschluss gehört bei der
+Wand zur Wand, beim Fundament zum Fundament. Jede Form im SVG sagt deshalb,
+welche Bauteilarten sie darstellen kann (`arten`), `BAUTEIL_ARTEN` sagt, was
+das geplante Bauteil ist, und nur passende Formen werden hervorgehoben.
+Enthält ein Bild nichts vom geplanten Bauteil, bleibt es neutral grau: lieber
+keine Kennzeichnung als eine falsche.
+
+**Türen** sitzen immer auf y = 0. Das Feld ist gesperrt (mit Begründung
+daneben) und `validiereProjekt()` erzwingt denselben Wert – eine schwebende
+Tür würde sonst eine Brüstungszulage ausweisen, die niemand braucht.
+
+**Neue Anschlüsse der Wand**
+
+* Oben zusätzlich *Wand – Decke – Wand*: Decke beidseits, nur links oder nur
+  rechts. Gerechnet werden Stoßeisen mit voller Übergreifung für die
+  weiterlaufende Wand **plus** Anschlusseisen für die Decke, aber nur auf der
+  Seite, auf der sie weitergeht. Die Richtung ist damit keine Zierde: Sie
+  ändert die Stahlmenge (Test in `scripts/test-betrieb.ts`).
+* Links und rechts Ecke und T-Stoß je in zwei Richtungen („vorne" = zur
+  Ansichtsseite). Die Stahlmenge ist gleich, die Richtung steht in
+  Verwendungstext, Randtext und Plan.
+* Die Vorgängerwerte `ecke` und `wandstoss` bleiben **gültig, werden aber
+  nicht mehr angeboten** (`Detailoption.veraltet`). Ein bezahlter Link von
+  damals muss dieselben Dokumente ergeben.
+
+**Wem gehören die Anschlusseisen?** Entscheidung von Lukas: **dem Bauteil
+darunter.** Vorher rechnete die Wand sie unten mit *und* die Bodenplatte bei
+„aufgehende Wand darüber" – wer beides plante, bestellte sie zweimal. Jetzt:
+
+* Die Wand rechnet unten nichts mehr (nur der freie Rand bekommt Steckbügel)
+  und weist stattdessen einen Hinweis aus. Dadurch ist die Wand-Regression
+  von 446,7 kg / 12 Positionen auf **381,4 kg / 11 Positionen** gefallen.
+* Das Streifenfundament rechnet die Steckeisen jetzt mit (Gruppe „Anschluss
+  Wand", eigene Bewehrungsstelle), sein Hinweistext ist umgedreht.
+* **Ausnahme Stütze/Einzelfundament:** Dort bleibt es beim Stützenfuß. Das
+  Fundament kennt die Längsbewehrung der Stütze nicht und könnte die
+  Steckeisen gar nicht richtig rechnen – gezählt werden sie ohnehin genau
+  einmal, nur eben am anderen Bauteil.
+
 ## Regelwerk AT/DE
 
 `lib/regelwerk.ts` – der Umschalter ändert die Rechnung, nicht nur die Wörter:

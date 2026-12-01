@@ -66,6 +66,16 @@ export interface Detailoption {
   titel: string;
   /** Schlüssel des Vorschaubildes (siehe components/DetailBilder.tsx) */
   bildId: string;
+  /**
+   * Nicht mehr angeboten, aber weiter gültig.
+   *
+   * Wird eine Auswahl durch genauere ersetzt (die Ecke durch „Ecke nach
+   * vorne" und „Ecke nach hinten"), darf der alte Wert nicht einfach
+   * verschwinden: Ein bezahlter Link, der ihn enthält, muss dieselben
+   * Dokumente ergeben wie am Tag des Kaufs. Die Option bleibt deshalb in der
+   * Liste – die Oberfläche zeigt sie nur noch, wenn sie gerade gewählt ist.
+   */
+  veraltet?: boolean;
 }
 
 /** Ein Auswahlfeld der Anschluss-/Detailseite */

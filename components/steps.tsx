@@ -18,7 +18,7 @@ import {
   standardDetails,
   standardMasse,
 } from "@/lib/bauteile";
-import { Massfeld, feldFaktor } from "@/lib/bauteile/typen";
+import { Detailoption, Massfeld, feldFaktor } from "@/lib/bauteile/typen";
 import { gemeinsameMasse, gesperrteDetails } from "@/lib/abschnitte";
 import { BETONKLASSEN } from "@/lib/normdaten";
 import { REGELWERKE, cnomAusExposition, regelwerkVon } from "@/lib/regelwerk";
@@ -56,6 +56,7 @@ function ZahlFeld({
   hinweis,
   fehler,
   erklaerung,
+  gesperrt,
 }: {
   label: string;
   einheit: string;
@@ -65,6 +66,11 @@ function ZahlFeld({
   schritt?: number;
   onChange: (v: number) => void;
   hinweis?: string;
+  /**
+   * Begründung, warum der Wert festliegt. Gesetzt heißt: Feld sichtbar, aber
+   * nicht änderbar – der Kunde soll sehen, womit gerechnet wird.
+   */
+  gesperrt?: string;
   /** Meldung aus der Plausibilitätsprüfung */
   fehler?: string;
   /** Schlüssel eines Erklärungstextes, falls der Begriff erklärt werden soll */
@@ -101,7 +107,7 @@ function ZahlFeld({
   };
 
   const leer = text.trim() === "";
-  const meldung = leer ? "Bitte einen Wert eintragen." : fehler;
+  const meldung = gesperrt ? undefined : leer ? "Bitte einen Wert eintragen." : fehler;
 
   return (
     <div className="feld">
@@ -117,13 +123,15 @@ function ZahlFeld({
         min={min}
         max={max}
         step={schritt}
+        disabled={!!gesperrt}
+        title={gesperrt}
         onChange={(e) => aendern(e.target.value)}
         onBlur={verlassen}
       />
       {meldung ? (
         <div className="feldfehler">{meldung}</div>
-      ) : hinweis ? (
-        <div className="hinweis">{hinweis}</div>
+      ) : gesperrt ?? hinweis ? (
+        <div className="hinweis">{gesperrt ?? hinweis}</div>
       ) : null}
     </div>
   );
@@ -413,8 +421,13 @@ export function Step3Oeffnungen({ projekt, set, nr }: StepProps) {
               <ZahlFeld label="Position x" einheit="m" wert={o.x} min={0} max={100}
                 onChange={(v2) => aendere(o.id, { x: v2 })}
                 fehler={fehlerZu(meldungen, `oef:${o.id}:x`)} />
-              <ZahlFeld label="Position y" einheit="m" wert={o.y} min={0} max={100}
+              <ZahlFeld label="Position y" einheit="m" wert={o.typ === "tuer" ? 0 : o.y} min={0} max={100}
                 onChange={(v2) => aendere(o.id, { y: v2 })}
+                gesperrt={
+                  o.typ === "tuer"
+                    ? "Eine Tür steht auf der Bauteilunterkante."
+                    : undefined
+                }
                 fehler={fehlerZu(meldungen, `oef:${o.id}:y`)} />
             </div>
             <div className="reihe">
@@ -474,42 +487,66 @@ function DetailWahl({
   wert,
   optionen,
   onChange,
+  bauteil,
   /**
    * Begründung, warum hier nichts zu wählen ist. Gesetzt bei den Rändern,
    * an denen ein Nachbarabschnitt anschließt: Dort gibt es eine Arbeitsfuge
-   * und sonst nichts. Das Feld bleibt sichtbar (der Kunde soll sehen, was
-   * dort geplant wird), aber gesperrt.
+   * und sonst nichts. Das Detail bleibt sichtbar (der Kunde soll sehen, was
+   * dort geplant wird), aber nicht anklickbar.
    */
   gesperrt,
 }: {
   label: string;
   wert: string;
-  optionen: { wert: string; titel: string; bildId: string }[];
+  optionen: Detailoption[];
   onChange: (v: string) => void;
+  /** geplantes Bauteil – im Bild farblich hervorgehoben */
+  bauteil: string;
   gesperrt?: string;
 }) {
   const aktiv = optionen.find((o) => o.wert === wert) ?? optionen[0];
+  /*
+   * Veraltete Optionen stehen nur noch zur Wahl, solange sie gewählt SIND:
+   * Ein alter bezahlter Link soll unverändert dasselbe ergeben, aber niemand
+   * soll die überholte Auswahl neu treffen.
+   */
+  const waehlbar = optionen.filter((o) => !o.veraltet || o.wert === aktiv.wert);
+
   return (
     <div className={`detail-wahl${gesperrt ? " gesperrt" : ""}`}>
-      <div className="bild">
-        <Detailbild bildId={aktiv.bildId} />
+      <span className="wahl-label">{label}</span>
+      <div
+        className="bilder"
+        role="radiogroup"
+        aria-label={label}
+        aria-disabled={gesperrt ? true : undefined}
+      >
+        {(gesperrt ? [aktiv] : waehlbar).map((o) => {
+          const gewaehlt = o.wert === aktiv.wert;
+          return (
+            <button
+              key={o.wert}
+              type="button"
+              role="radio"
+              aria-checked={gewaehlt}
+              aria-label={o.titel}
+              /*
+               * Der Titel steht nur beim gewählten Bild. Damit die anderen
+               * trotzdem lesbar sind, trägt jedes Bild ihn als Tooltip – und
+               * als aria-label, damit die Auswahl auch vorgelesen werden kann.
+               */
+              title={o.titel}
+              className={`bild-knopf${gewaehlt ? " gewaehlt" : ""}`}
+              disabled={!!gesperrt}
+              onClick={() => onChange(o.wert)}
+            >
+              <Detailbild bildId={o.bildId} bauteil={bauteil} />
+              <span className="bild-titel">{gewaehlt ? o.titel : ""}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="wahl feld" style={{ marginBottom: 0 }}>
-        <label>{label}</label>
-        <select
-          value={wert}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={!!gesperrt}
-          title={gesperrt}
-        >
-          {optionen.map((o) => (
-            <option key={o.wert} value={o.wert}>
-              {o.titel}
-            </option>
-          ))}
-        </select>
-        {gesperrt && <div className="hinweis gesperrt-grund">{gesperrt}</div>}
-      </div>
+      {gesperrt && <div className="hinweis gesperrt-grund">{gesperrt}</div>}
     </div>
   );
 }
@@ -548,6 +585,7 @@ export function Step4Anschluesse({ projekt, set, nr, lage }: StepProps) {
           label={f.label}
           wert={fest[f.schluessel] ?? projekt.details[f.schluessel] ?? f.standard}
           optionen={f.optionen}
+          bauteil={projekt.bauteil}
           gesperrt={grund(f.schluessel)}
           onChange={(v) =>
             set((p) => ({ ...p, details: { ...p.details, [f.schluessel]: v } }))

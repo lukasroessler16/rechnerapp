@@ -160,7 +160,14 @@ export function validiereProjekt(p: unknown): Projekt {
       id: String(o.id ?? i),
       typ: erlaubt.includes(o.typ) ? o.typ : erlaubt[0],
       x: num(o.x, 0, 100, `Öffnung ${i + 1}: x`),
-      y: num(o.y, 0, 100, `Öffnung ${i + 1}: y`),
+      /*
+       * Eine Tür steht auf der Bauteilunterkante – das ist keine Eingabe,
+       * sondern eine Eigenschaft der Tür. Die Oberfläche sperrt das Feld;
+       * hier wird derselbe Wert erzwungen, damit auch ein von Hand
+       * zusammengebauter Link keine schwebende Tür erzeugt (die Brüstungs-
+       * zulage darunter würde sonst Stahl ausweisen, der nie gebraucht wird).
+       */
+      y: o.typ === "tuer" ? 0 : num(o.y, 0, 100, `Öffnung ${i + 1}: y`),
       breite: num(o.breite, 0.1, 20, `Öffnung ${i + 1}: Breite`),
       hoehe: num(o.hoehe, 0.1, 20, `Öffnung ${i + 1}: Höhe`),
     }));

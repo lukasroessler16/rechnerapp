@@ -93,10 +93,19 @@ if (e.kennwerte.asMinHaupt !== 2.5)
   throw new Error("As,min Wand falsch: " + e.kennwerte.asMinHaupt);
 if (e.kennwerte.gewaehlteMatte !== "Q257A")
   throw new Error("Mattenwahl falsch: " + e.kennwerte.gewaehlteMatte);
-// Regression: Ergebnis der Wand darf sich durch neue Bauteile nicht ändern
-if (e.positionen.length !== 12)
+/*
+ * Regression: Das Ergebnis der Wand darf sich durch neue Bauteile nicht
+ * ändern.
+ *
+ * Die Werte waren bis 11/2026 12 Positionen und 446,7 kg. Seither gehören
+ * die Anschlusseisen zwischen Gründung und Wand dem Bauteil DARUNTER
+ * (Bodenplatte bzw. Streifenfundament rechnen sie, die Wand nicht mehr) –
+ * das sind die fehlenden 65,3 kg und die fehlende Position. Grund: Wer
+ * Gründung und Wand zusammen plant, hat sie vorher zweimal bestellt.
+ */
+if (e.positionen.length !== 11)
   throw new Error("Positionszahl Wand geändert: " + e.positionen.length);
-if (Math.abs(e.gesamtgewicht - 446.7) > 0.05)
+if (Math.abs(e.gesamtgewicht - 381.4) > 0.05)
   throw new Error("Gesamtgewicht Wand geändert: " + e.gesamtgewicht);
 
 console.log("\n=== Öffnungsdetails Wand ===");
@@ -810,7 +819,9 @@ for (const modul of BAUTEILE) {
 
 // Die Wand mit Öffnungen bekommt je Öffnung eine eigene Gruppe
 const gruppenWand = nachGruppen(berechneBewehrung(wand).positionen).map((g) => g.name);
-for (const erwartet of ["Flächenbewehrung", "Anschluss unten", "Anschluss oben"])
+// "Anschluss unten" fehlt hier bewusst: Die Anschlusseisen in die Gründung
+// gehören dem Bauteil darunter, die Wand führt dort keine Position mehr.
+for (const erwartet of ["Flächenbewehrung", "Anschluss oben", "Anschluss links"])
   if (!gruppenWand.includes(erwartet))
     throw new Error(`Der Wand fehlt die Gruppe "${erwartet}".`);
 if (!gruppenWand.some((n) => n.startsWith("Öffnung")))

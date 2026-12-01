@@ -359,12 +359,14 @@ console.log("\n=== Stahlwahl ===");
 // Eine gültige Wahl muss den Weg über Stripe unverändert überstehen –
 // sonst bekäme der Kunde nach der Zahlung andere Dokumente als in der
 // Vorschau.
+// ("oben" und nicht "unten": Unten rechnet die Wand keine Anschlusseisen
+// mehr, deshalb gibt es dort auch keine Stahlwahl.)
 const mitWahl = {
   ...MUSTERPROJEKT,
-  stahl: { unten: { durchmesser: 12, abstand: 200 }, flaeche: { art: "stab" as const, durchmesser: 12, abstand: 150 } },
+  stahl: { oben: { durchmesser: 12, abstand: 200 }, flaeche: { art: "stab" as const, durchmesser: 12, abstand: 150 } },
 };
 const zurueck = metadataZuBauvorhaben(projektZuMetadata([mitWahl]))[0];
-if (zurueck.stahl?.unten?.durchmesser !== 12 || zurueck.stahl?.unten?.abstand !== 200)
+if (zurueck.stahl?.oben?.durchmesser !== 12 || zurueck.stahl?.oben?.abstand !== 200)
   throw new Error("Eine gültige Stahlwahl muss den Payload-Weg unverändert überstehen.");
 if (zurueck.stahl?.flaeche?.art !== "stab")
   throw new Error("Auch die Wahl Matte/Stab muss erhalten bleiben.");
@@ -377,13 +379,13 @@ const gereinigt = validiereBauvorhaben([
   {
     ...MUSTERPROJEKT,
     stahl: {
-      unten: { durchmesser: 99, abstand: 2 },
+      links: { durchmesser: 99, abstand: 2 },
       gibtesnicht: { durchmesser: 12 },
       oben: { durchmesser: 14 },
     },
   },
 ])[0];
-if (gereinigt.stahl?.unten !== undefined)
+if (gereinigt.stahl?.links !== undefined)
   throw new Error("Ein unmöglicher Durchmesser und Abstand müssen verworfen werden.");
 if ((gereinigt.stahl as Record<string, unknown>)?.gibtesnicht !== undefined)
   throw new Error("Eine Stelle, die es bei diesem Bauteil nicht gibt, muss verworfen werden.");
@@ -393,7 +395,7 @@ if (gereinigt.stahl?.oben?.durchmesser !== 14)
 // Die Wahl muss auch wirklich mehr Stahl ergeben
 const mitDickerem = berechneBewehrung({
   ...MUSTERPROJEKT,
-  stahl: { unten: { durchmesser: 16, abstand: 150 } },
+  stahl: { oben: { durchmesser: 16, abstand: 150 } },
 });
 if (mitDickerem.gesamtgewicht <= berechneBewehrung(MUSTERPROJEKT).gesamtgewicht)
   throw new Error("Ø16/15 statt Ø10/25 muss mehr Stahl ergeben.");
@@ -408,6 +410,80 @@ if (!pruefeProjekt(zuWenig).some((m) => m.schwere === "fehler" && m.feld.startsW
 if (pruefeProjekt(MUSTERPROJEKT).some((m) => m.feld.startsWith("stahl:")))
   throw new Error("Ohne eigene Wahl darf keine Stahl-Meldung entstehen.");
 console.log("Stahlwahl übersteht den Checkout, unmögliche Werte werden verworfen, zu wenig sperrt");
+
+/* ------------------------------------------------------------------ */
+/* 4d) Türen stehen auf dem Boden, neue Anschlüsse, alte Werte          */
+/* ------------------------------------------------------------------ */
+
+console.log("\n=== Öffnungen und Anschlüsse ===");
+
+/*
+ * Eine Tür sitzt immer auf der Bauteilunterkante. Das sperrt die Oberfläche
+ * – aber ein Link lässt sich von Hand zusammenbauen, und eine schwebende Tür
+ * würde eine Brüstungszulage ausweisen, die niemand braucht und bezahlt.
+ */
+const schwebendeTuer = validiereBauvorhaben([
+  {
+    ...MUSTERPROJEKT,
+    oeffnungen: [{ id: "t", typ: "tuer", x: 1, y: 1.2, breite: 1, hoehe: 2.1 }],
+  },
+])[0];
+if (schwebendeTuer.oeffnungen[0].y !== 0)
+  throw new Error("Eine Tür muss serverseitig auf y = 0 gesetzt werden.");
+const fensterOben = validiereBauvorhaben([
+  {
+    ...MUSTERPROJEKT,
+    oeffnungen: [{ id: "f", typ: "fenster", x: 1, y: 1.2, breite: 1, hoehe: 1.2 }],
+  },
+])[0];
+if (fensterOben.oeffnungen[0].y !== 1.2)
+  throw new Error("Ein Fenster darf seine Brüstungshöhe behalten.");
+
+/*
+ * Die neuen Anschlüsse müssen den Payload-Weg überstehen, und die
+ * Vorgängerwerte („ecke", „wandstoss") müssen weiter gültig sein: Ein
+ * bezahlter Link von damals muss dieselben Dokumente ergeben.
+ */
+for (const [schluessel, wert] of [
+  ["oben", "decke_durch"],
+  ["oben", "decke_links"],
+  ["oben", "decke_rechts"],
+  ["links", "ecke_hinten"],
+  ["rechts", "stoss_vorne"],
+  ["links", "ecke"],
+  ["rechts", "wandstoss"],
+] as const) {
+  const p = validiereBauvorhaben([
+    { ...MUSTERPROJEKT, details: { ...MUSTERPROJEKT.details, [schluessel]: wert } },
+  ])[0];
+  if (p.details[schluessel] !== wert)
+    throw new Error(`Detailwert ${schluessel} = ${wert} wurde verworfen.`);
+}
+// Erfundene Werte fallen weiterhin auf die Vorgabe zurück
+const erfunden = validiereBauvorhaben([
+  { ...MUSTERPROJEKT, details: { ...MUSTERPROJEKT.details, oben: "decke_diagonal" } },
+])[0];
+if (erfunden.details.oben === "decke_diagonal")
+  throw new Error("Ein erfundener Detailwert muss verworfen werden.");
+
+/*
+ * Die Deckenrichtung ist keine Zierde: Eine Decke, die beidseits weitergeht,
+ * braucht Anschlusseisen auf beiden Seiten und damit mehr Stahl als eine,
+ * die nur nach links geht.
+ */
+const beid = berechneBewehrung({
+  ...MUSTERPROJEKT,
+  details: { ...MUSTERPROJEKT.details, oben: "decke_durch" },
+}).gesamtgewicht;
+const einseitig = berechneBewehrung({
+  ...MUSTERPROJEKT,
+  details: { ...MUSTERPROJEKT.details, oben: "decke_links" },
+}).gesamtgewicht;
+if (!(beid > einseitig))
+  throw new Error("Decke beidseits muss mehr Anschlussstahl ergeben als Decke nur links.");
+console.log(
+  `Tür auf y = 0 erzwungen, neue und alte Detailwerte gültig, Decke beidseits ${beid} kg > nur links ${einseitig} kg`
+);
 
 /* ------------------------------------------------------------------ */
 /* 5) Alarmierung und Statistik (asynchron)                            */
