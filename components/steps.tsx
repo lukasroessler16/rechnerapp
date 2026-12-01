@@ -343,6 +343,9 @@ export function Step2Masse({ projekt, set, nr, lage }: StepProps) {
 /* Schritt 3: Öffnungen                                                */
 /* ------------------------------------------------------------------ */
 
+/** Übliche lichte Türhöhe [m] – Startwert, frei änderbar */
+const TUER_HOEHE = 2.0;
+
 export function Step3Oeffnungen({ projekt, set, nr }: StepProps) {
   const modul = bauteilModul(projekt.bauteil);
   const typen = modul.oeffnungsTypen ?? ["aussparung"];
@@ -352,17 +355,19 @@ export function Step3Oeffnungen({ projekt, set, nr }: StepProps) {
   const neu = () =>
     set((p) => {
       const fenster = typen.includes("fenster");
+      const art = fenster ? "fenster" : typen[0];
+      const tuer = art === "tuer";
       return {
         ...p,
         oeffnungen: [
           ...p.oeffnungen,
           {
             id: String(Date.now()),
-            typ: fenster ? "fenster" : typen[0],
+            typ: art,
             x: 1,
-            y: fenster ? 0.9 : 1,
-            breite: fenster ? 1.2 : 0.6,
-            hoehe: fenster ? 1.4 : 0.6,
+            y: tuer ? 0 : fenster ? 0.9 : 1,
+            breite: fenster ? 1.2 : tuer ? 1.0 : 0.6,
+            hoehe: fenster ? 1.4 : tuer ? TUER_HOEHE : 0.6,
           } as Oeffnung,
         ],
       };
@@ -405,8 +410,16 @@ export function Step3Oeffnungen({ projekt, set, nr }: StepProps) {
                   value={o.typ}
                   onChange={(e) => {
                     const typ = e.target.value as Oeffnung["typ"];
-                    // Tür: sinnvollerweise auf Bauteilunterkante setzen
-                    aendere(o.id, typ === "tuer" ? { typ, y: 0 } : { typ });
+                    /*
+                     * Tür: auf die Bauteilunterkante setzen und auf die
+                     * übliche Türhöhe. Beides ist änderbar bzw. gesperrt wie
+                     * es sich gehört – aber eine Tür, die mit der Höhe eines
+                     * Fensters startet, hat noch nie jemand gewollt.
+                     */
+                    aendere(
+                      o.id,
+                      typ === "tuer" ? { typ, y: 0, hoehe: TUER_HOEHE } : { typ }
+                    );
                   }}
                 >
                   {typen.includes("fenster") && <option value="fenster">Fenster</option>}

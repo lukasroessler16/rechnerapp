@@ -31,6 +31,22 @@ await seite.click("text=Weiter →");
 await seite.click("text=+ Öffnung hinzufügen");
 await seite.waitForSelector("text=Automatisch berücksichtigte Details");
 
+// Eine Tür steht auf dem Boden und ist 2,00 m hoch; das y-Feld ist gesperrt.
+const block = seite.locator(".oeffnung-block").first();
+await block.locator("select").selectOption("tuer");
+const yFeld = block.locator('input[type="number"]').nth(1);
+const hFeld = block.locator('input[type="number"]').nth(3);
+if (!(await yFeld.isDisabled()))
+  throw new Error("Die Brüstungshöhe einer Tür muss gesperrt sein.");
+if ((await yFeld.inputValue()) !== "0")
+  throw new Error("Eine Tür muss auf y = 0 stehen, steht aber auf " + (await yFeld.inputValue()));
+if ((await hFeld.inputValue()) !== "2")
+  throw new Error("Eine Tür muss mit 2,00 m Höhe starten, startet mit " + (await hFeld.inputValue()));
+// zurück auf das Fenster, mit dem der restliche Test rechnet
+await block.locator("select").selectOption("fenster");
+await hFeld.fill("1.4");
+await yFeld.fill("0.9");
+
 // Schritt 4: Anschlüsse – Auswahl durch Klick auf die Bilder
 await seite.click("text=Weiter →");
 await seite.waitForSelector("text=Anschluss unten");
