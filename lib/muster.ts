@@ -20,9 +20,9 @@ export const MUSTERPROJEKT: Projekt = {
   ],
   details: {
     unten: "bodenplatte",
-    oben: "decke_ueber",
-    links: "ecke",
-    rechts: "ecke",
+    oben: "decke_beid_ende",
+    links: "ecke_vorne",
+    rechts: "ecke_vorne",
   },
   parameter: {
     regelwerk: "at",

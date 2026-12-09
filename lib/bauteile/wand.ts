@@ -31,6 +31,12 @@ const NAMEN: Record<string, string> = {
   bodenplatte: "Anschluss Bodenplatte",
   streifenfundament: "Anschluss Streifenfundament",
   decke_unter: "Anschluss Decke unten",
+  decke_beid_ende: "Decke beidseits, Wand endet",
+  decke_beid_weiter: "Decke beidseits, Wand läuft weiter",
+  decke_links_ende: "Decke nur links, Wand endet",
+  decke_links_weiter: "Decke nur links, Wand läuft weiter",
+  decke_rechts_ende: "Decke nur rechts, Wand endet",
+  decke_rechts_weiter: "Decke nur rechts, Wand läuft weiter",
   decke_ueber: "Anschluss Decke oben (Wand endet)",
   decke_durch: "Decke beidseits, Wand läuft weiter",
   decke_links: "Decke nur links, Wand läuft weiter",
@@ -39,43 +45,21 @@ const NAMEN: Record<string, string> = {
   ecke: "Eckausbildung",
   ecke_vorne: "Ecke nach vorne",
   ecke_hinten: "Ecke nach hinten",
+  abzweig_vorne: "Wand läuft weiter, Abzweig nach vorne",
+  abzweig_hinten: "Wand läuft weiter, Abzweig nach hinten",
   wandstoss: "Wandstoß",
   stoss_vorne: "T-Stoß nach vorne",
   stoss_hinten: "T-Stoß nach hinten",
+  kreuz: "Kreuzstoß",
   frei: "freier Rand (Steckbügel)",
 };
 
-/**
- * Anschlussarten an einem seitlichen Wandende.
- *
- * „vorne" und „hinten" beziehen sich auf die Ansicht: vorne ist die Seite,
- * von der aus die Wand gezeichnet ist (zum Betrachter), hinten die
- * abgewandte. Das ist für die Stahlmenge gleichgültig – für den, der die
- * Ecke schalt, ist es das nicht, und deshalb steht es im Plan.
- *
- * Unterschied Ecke / T-Stoß: Bei der Ecke endet die geplante Wand und wird
- * mit abgewinkelten Eckwinkeln um die Ecke geführt. Beim T-Stoß stößt sie an
- * eine bestehende Wand, die quer dazu weiterläuft – dort liegen gerade
- * Stoßeisen mit voller Übergreifungslänge.
- *
- * „ecke" und „wandstoss" ohne Richtung sind die Vorgänger dieser Auswahl.
- * Sie werden nicht mehr angeboten, bleiben aber gültig, damit ein bezahlter
- * Link von damals unverändert dieselben Dokumente ergibt.
- */
-const SEITE_OPTIONEN = [
-  { wert: "ecke_vorne", titel: "Ecke nach vorne", bildId: "ecke_vorne" },
-  { wert: "ecke_hinten", titel: "Ecke nach hinten", bildId: "ecke_hinten" },
-  { wert: "stoss_vorne", titel: "T-Stoß nach vorne", bildId: "stoss_vorne" },
-  { wert: "stoss_hinten", titel: "T-Stoß nach hinten", bildId: "stoss_hinten" },
-  {
-    wert: "wand_weiter",
-    titel: "Wand läuft weiter (bestehende Wand)",
-    bildId: "wand_weiter",
-  },
-  { wert: "frei", titel: "freies Wandende", bildId: "freier_rand" },
-  { wert: "ecke", titel: "Eckausbildung", bildId: "ecke", veraltet: true },
-  { wert: "wandstoss", titel: "Wandstoß (T-Anschluss)", bildId: "wandstoss", veraltet: true },
-];
+/** Bezeichnung des unteren Anschlusses in den Hinweisen */
+const UNTEN_TEXT: Record<string, string> = {
+  bodenplatte: "Bodenplatte",
+  streifenfundament: "Streifenfundament",
+  decke_unter: "Decke unten",
+};
 
 /** Richtungszusatz für Verwendungstexte auf Plan und Liste */
 const RICHTUNG: Record<string, string> = {
@@ -83,25 +67,131 @@ const RICHTUNG: Record<string, string> = {
   ecke_hinten: " nach hinten",
   stoss_vorne: " nach vorne",
   stoss_hinten: " nach hinten",
+  abzweig_vorne: " nach vorne",
+  abzweig_hinten: " nach hinten",
 };
 
-/** Eckausbildung: die Wand dreht ab und wird abgewinkelt bewehrt */
+/**
+ * Anschluss oben.
+ *
+ * Zwei Fragen in einer Liste: Wohin läuft die Decke (beidseits, nur links,
+ * nur rechts), und endet die Wand unter der Decke oder läuft sie darüber
+ * weiter? Für die Stahlmenge zählt beides, aber unterschiedlich:
+ *
+ * – Endet die Wand, biegen ihre senkrechten Stäbe in die Decke ab. Wie viele
+ *   das sind, hängt nicht davon ab, wohin die Decke läuft – die Richtung
+ *   steht nur im Bild und im Plan.
+ * – Läuft die Wand weiter, müssen die Stäbe mit voller Übergreifung durch
+ *   die Decke gestoßen werden, und zusätzlich braucht es Anschlusseisen für
+ *   die Decke – je Seite, auf der sie weitergeht. Dort ändert die Richtung
+ *   also die Menge.
+ *
+ * Die Werte „decke_ueber", „decke_durch", „decke_links" und „decke_rechts"
+ * sind die Vorgänger dieser Auswahl. Sie werden nicht mehr angeboten,
+ * bleiben aber gültig und rechnen unverändert – ein bezahlter Link von
+ * damals muss dieselben Dokumente ergeben.
+ */
+const OBEN_OPTIONEN = [
+  { wert: "decke_beid_ende", titel: "Decke beidseits, Wand endet", bildId: "decke_beid_ende" },
+  {
+    wert: "decke_beid_weiter",
+    titel: "Decke beidseits, Wand läuft weiter",
+    bildId: "decke_beid_weiter",
+  },
+  { wert: "decke_links_ende", titel: "Decke nur links, Wand endet", bildId: "decke_links_ende" },
+  {
+    wert: "decke_links_weiter",
+    titel: "Decke nur links, Wand läuft weiter",
+    bildId: "decke_links_weiter",
+  },
+  { wert: "decke_rechts_ende", titel: "Decke nur rechts, Wand endet", bildId: "decke_rechts_ende" },
+  {
+    wert: "decke_rechts_weiter",
+    titel: "Decke nur rechts, Wand läuft weiter",
+    bildId: "decke_rechts_weiter",
+  },
+  { wert: "wand_weiter", titel: "Wand läuft weiter (Arbeitsfuge)", bildId: "wand_weiter_oben" },
+  { wert: "frei", titel: "freier oberer Rand (Attika o. Ä.)", bildId: "rand_oben" },
+  { wert: "decke_ueber", titel: "Deckenanschluss oben", bildId: "decke_beid_ende", veraltet: true },
+  {
+    wert: "decke_durch",
+    titel: "Decke beidseits, Wand läuft weiter",
+    bildId: "decke_beid_weiter",
+    veraltet: true,
+  },
+  { wert: "decke_links", titel: "Decke nur links", bildId: "decke_links_weiter", veraltet: true },
+  { wert: "decke_rechts", titel: "Decke nur rechts", bildId: "decke_rechts_weiter", veraltet: true },
+];
+
+/**
+ * Anschluss an einem seitlichen Wandende.
+ *
+ * Die Bilder zeigen die Wand in der Draufsicht; „vorne" ist die Seite, von
+ * der aus die Ansicht gezeichnet ist, „hinten" die abgewandte. Für die
+ * Stahlmenge ist die Richtung gleichgültig – für den, der die Ecke schalt,
+ * ist sie es nicht, und deshalb steht sie im Plan.
+ *
+ * Unterschieden wird danach, WIE die Wandbewehrung am Ende verankert ist:
+ *   Ecke      – die Wand dreht ab, die Eisen werden abgewinkelt geführt.
+ *   T-Stoß    – die Wand stößt an eine bestehende Querwand: gerade
+ *               Stoßeisen mit voller Übergreifungslänge.
+ *   Kreuzstoß – wie der T-Stoß, nur läuft die Querwand nach beiden Seiten
+ *               durch. Für die geplante Wand ändert das nichts: Ihre Eisen
+ *               enden so oder so im Knoten.
+ *   Abzweig   – die geplante Wand läuft weiter, und eine Wand zweigt ab.
+ *               Dann kommen zu den Stoßeisen die Anschlusseisen für die
+ *               abzweigende Wand.
+ *
+ * Für die linke und die rechte Wandseite ist es dieselbe Auswahl, nur mit
+ * gespiegelten Bildern (`l_…` / `r_…`).
+ */
+const seitenOptionen = (s: "l" | "r") => [
+  { wert: "ecke_vorne", titel: "Ecke nach vorne", bildId: `${s}_ecke_vorne` },
+  { wert: "ecke_hinten", titel: "Ecke nach hinten", bildId: `${s}_ecke_hinten` },
+  { wert: "stoss_vorne", titel: "T-Stoß nach vorne", bildId: `${s}_stoss_vorne` },
+  { wert: "stoss_hinten", titel: "T-Stoß nach hinten", bildId: `${s}_stoss_hinten` },
+  { wert: "kreuz", titel: "Kreuzstoß (Querwand läuft durch)", bildId: `${s}_kreuz` },
+  {
+    wert: "abzweig_vorne",
+    titel: "Wand läuft weiter, Abzweig nach vorne",
+    bildId: `${s}_abzweig_vorne`,
+  },
+  {
+    wert: "abzweig_hinten",
+    titel: "Wand läuft weiter, Abzweig nach hinten",
+    bildId: `${s}_abzweig_hinten`,
+  },
+  { wert: "wand_weiter", titel: "Wand läuft weiter (bestehende Wand)", bildId: `${s}_weiter` },
+  { wert: "frei", titel: "freies Wandende", bildId: `${s}_frei` },
+  { wert: "ecke", titel: "Eckausbildung", bildId: "ecke", veraltet: true },
+  { wert: "wandstoss", titel: "Wandstoß (T-Anschluss)", bildId: "wandstoss", veraltet: true },
+];
+
+/** Ecke: die Wand dreht ab und wird abgewinkelt bewehrt */
 const istEcke = (art: string) => art === "ecke" || art.startsWith("ecke_");
-/** T-Stoß an eine querlaufende Wand: gerade Stoßeisen */
-const istTStoss = (art: string) => art === "wandstoss" || art.startsWith("stoss_");
-/** Deckenanschluss oben, über dem die Wand weiterläuft */
+/** T- oder Kreuzstoß an eine querlaufende Wand: gerade Stoßeisen */
+const istTStoss = (art: string) =>
+  art === "wandstoss" || art === "kreuz" || art.startsWith("stoss_");
+/** Die Wand läuft weiter, eine Wand zweigt ab */
+const istAbzweig = (art: string) => art.startsWith("abzweig_");
+
+/** Deckenanschluss oben, über dem die Wand weiterläuft – mit Richtung */
 const DECKE_SEITEN: Record<string, ("links" | "rechts")[]> = {
+  decke_beid_weiter: ["links", "rechts"],
+  decke_links_weiter: ["links"],
+  decke_rechts_weiter: ["rechts"],
   decke_durch: ["links", "rechts"],
   decke_links: ["links"],
   decke_rechts: ["rechts"],
 };
 
-/** Bezeichnung des unteren Anschlusses in der Positionsliste */
-const UNTEN_TEXT: Record<string, string> = {
-  bodenplatte: "Bodenplatte",
-  streifenfundament: "Streifenfundament",
-  decke_unter: "Decke unten",
-};
+/** Deckenanschluss oben, unter dem die Wand endet */
+const DECKE_ENDE = new Set([
+  "decke_beid_ende",
+  "decke_links_ende",
+  "decke_rechts_ende",
+  "decke_ueber",
+]);
 
 export const wand: Bauteilmodul = {
   id: "wand",
@@ -153,45 +243,26 @@ export const wand: Bauteilmodul = {
         { wert: "bodenplatte", titel: "Bodenplatte", bildId: "bodenplatte" },
         { wert: "streifenfundament", titel: "Streifenfundament", bildId: "streifenfundament" },
         { wert: "decke_unter", titel: "Decke (Wand steht auf Decke)", bildId: "decke_unter" },
-        { wert: "frei", titel: "frei / ohne Anschluss", bildId: "freier_rand" },
+        { wert: "frei", titel: "frei / ohne Anschluss", bildId: "rand_unten" },
       ],
     },
     {
       schluessel: "oben",
       label: "Anschluss oben",
-      standard: "decke_ueber",
-      optionen: [
-        { wert: "decke_ueber", titel: "Decke oben, Wand endet", bildId: "decke_ueber" },
-        {
-          wert: "decke_durch",
-          titel: "Decke beidseits, Wand läuft weiter",
-          bildId: "decke_durch",
-        },
-        {
-          wert: "decke_links",
-          titel: "Decke nur links, Wand läuft weiter",
-          bildId: "decke_links",
-        },
-        {
-          wert: "decke_rechts",
-          titel: "Decke nur rechts, Wand läuft weiter",
-          bildId: "decke_rechts",
-        },
-        { wert: "wand_weiter", titel: "Wand läuft weiter (Arbeitsfuge)", bildId: "wand_weiter" },
-        { wert: "frei", titel: "freier oberer Rand (Attika o. Ä.)", bildId: "freier_rand" },
-      ],
+      standard: "decke_beid_ende",
+      optionen: OBEN_OPTIONEN,
     },
     {
       schluessel: "links",
       label: "Anschluss links",
       standard: "ecke_vorne",
-      optionen: SEITE_OPTIONEN,
+      optionen: seitenOptionen("l"),
     },
     {
       schluessel: "rechts",
       label: "Anschluss rechts",
       standard: "ecke_vorne",
-      optionen: SEITE_OPTIONEN,
+      optionen: seitenOptionen("r"),
     },
   ],
 
@@ -270,7 +341,7 @@ export const wand: Bauteilmodul = {
       );
 
     stellen.push(
-      d.oben === "decke_ueber"
+      DECKE_ENDE.has(d.oben)
         ? STELLE.anschluss(projekt, "oben", "Anschluss oben", "Anschlusseisen in die aufgehende Decke, abgewinkelt, je Lage.")
         : DECKE_SEITEN[d.oben]
           ? STELLE.anschluss(
@@ -292,9 +363,17 @@ export const wand: Bauteilmodul = {
       stellen.push(
         istEcke(art)
           ? STELLE.anschluss(projekt, seite, titel, "Eckausbildung: abgewinkelte Eckwinkel über die Wandhöhe, je Lage.")
-          : istTStoss(art) || art === "wand_weiter"
-            ? STELLE.anschluss(projekt, seite, titel, "Gerade Stoßeisen mit voller Übergreifungslänge über die Wandhöhe.")
-            : STELLE.rand(seite, titel, "Freies Wandende: Steckbügel fassen die Bewehrung ein.")
+          : istAbzweig(art)
+            ? STELLE.anschluss(
+                projekt,
+                seite,
+                titel,
+                "Die Wand läuft weiter: gerade Stoßeisen mit voller Übergreifungslänge, " +
+                  "dazu abgewinkelte Anschlusseisen für die abzweigende Wand."
+              )
+            : istTStoss(art) || art === "wand_weiter"
+              ? STELLE.anschluss(projekt, seite, titel, "Gerade Stoßeisen mit voller Übergreifungslänge über die Wandhöhe.")
+              : STELLE.rand(seite, titel, "Freies Wandende: Steckbügel fassen die Bewehrung ein.")
       );
     }
 
@@ -366,7 +445,12 @@ export const wand: Bauteilmodul = {
 
     k.s.gruppe("Anschluss oben", "oben");
     const deckeSeiten = DECKE_SEITEN[details.oben];
-    if (details.oben === "decke_ueber") {
+    if (DECKE_ENDE.has(details.oben)) {
+      /*
+       * Die Wand endet unter der Decke: Ihre senkrechten Stäbe biegen in die
+       * Decke ab. Wie viele das sind, hängt nicht davon ab, wohin die Decke
+       * läuft – die Richtung steht nur im Bild und im Plan.
+       */
       anschlusseisen(k, masse.laenge, "Decke oben", "Anschluss oben");
     } else if (deckeSeiten) {
       /*
@@ -408,6 +492,27 @@ export const wand: Bauteilmodul = {
         );
       } else if (istTStoss(art)) {
         stossEisen(k, masse.hoehe, `Wandstoß ${seite}${RICHTUNG[art] ?? ""}`, `Stoß ${seite}`);
+      } else if (istAbzweig(art)) {
+        /*
+         * Die geplante Wand läuft weiter, und eine Wand zweigt ab. Beides
+         * braucht Stahl: der Stoß der eigenen Bewehrung über die Arbeitsfuge
+         * und die Anschlusseisen, die später in die abzweigende Wand ragen.
+         * Letztere stehen hier und nicht beim abzweigenden Bauteil – sie
+         * werden eingelegt, bevor DIESE Wand betoniert wird.
+         */
+        stossEisen(
+          k,
+          masse.hoehe,
+          `Anschluss an bestehende Wand ${seite}`,
+          `Anschluss ${seite}`
+        );
+        anschlusseisen(
+          k,
+          masse.hoehe,
+          `abzweigende Wand ${seite}${RICHTUNG[art] ?? ""}`,
+          `Abzweig ${seite}`
+        );
+        seitlicheFugen.push(seite);
       } else if (art === "wand_weiter") {
         // Die Wand setzt sich jenseits einer Arbeitsfuge fort. Gerechnet wird
         // die konservative, auf der Baustelle übliche Lösung: Anschlusseisen

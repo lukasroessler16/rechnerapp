@@ -15,6 +15,12 @@
  * Enthält ein Bild nichts vom geplanten Bauteil, bleibt es neutral grau.
  * Lieber kein Hinweis als ein falscher: Ein hervorgehobenes Teil, das nicht
  * das geplante ist, wäre schlimmer als gar keine Kennzeichnung.
+ *
+ * GLEICHE PROPORTIONEN
+ * Innerhalb einer Auswahlreihe ist die geplante Wand in JEDEM Bild dasselbe
+ * Rechteck an derselben Stelle (Konstanten unten). Nur was daran anschließt,
+ * ändert sich. Beim Vergleich von sechs kleinen Bildern nebeneinander soll
+ * das Auge den Unterschied sehen, nicht eine andere Wanddicke.
  */
 
 const beton = "#c8cdd4";
@@ -24,8 +30,32 @@ const kante = "#1c2430";
 /** geplantes Bauteil: getönt, kräftige Kante */
 const GEPLANT_FUELLUNG = "#b7d3ee";
 /** Bestand: blass, gestrichelte Kante */
-const BESTAND_FUELLUNG = "#e6e9ec";
+const BESTAND_FUELLUNG = "#dde2e8";
 const BESTAND_KANTE = "#98a1ab";
+
+/* ---------- Einheitliche Geometrie (Zeichenfläche 80 × 60) ---------- */
+
+/** Wanddicke – im Schnitt wie in der Draufsicht dieselbe */
+const WD = 20;
+/** linke Kante der Wand im Schnitt (Mitte der Zeichenfläche) */
+const WX = 30;
+/** Deckendicke */
+const DD = 11;
+
+/* Reihe „Anschluss oben": Wand unten, Decke darüber */
+const O_WY = 24; // Oberkante der geplanten Wand
+const O_WH = 33; // Höhe der geplanten Wand
+const O_DY = O_WY - DD; // Oberkante der Decke
+
+/* Reihe „Anschluss unten": Wand oben, Gründung darunter */
+const U_WY = 3;
+const U_WH = 38;
+const U_GY = U_WY + U_WH; // Oberkante der Gründung
+const U_GH = 13;
+
+/* Reihe „Anschluss links/rechts": Draufsicht, Wand waagrecht */
+const S_WY = 20; // Oberkante des Wandstreifens
+const S_WX = 30; // Beginn der geplanten Wand (das Anschlussende liegt links)
 
 /**
  * Bauteilart, die eine Form im Bild darstellen kann.
@@ -88,6 +118,19 @@ function Form({
   ...rest
 }: BildProps & { arten: Teilart[] } & React.SVGProps<SVGPathElement>) {
   return <path {...rest} {...stil(arten, geplant)} />;
+}
+
+/** Bewehrungslinie */
+function Stab({ d, schwach }: { d: string; schwach?: boolean }) {
+  return (
+    <path
+      d={d}
+      fill="none"
+      stroke={stahl}
+      strokeWidth="2.4"
+      opacity={schwach ? 0.55 : 1}
+    />
+  );
 }
 
 /** Rahmen-Hilfskomponente für alle Detailbilder */
@@ -223,16 +266,25 @@ export function IconStuetzmauer() {
   );
 }
 
-/* ---------- Anschlussdetails: Schnitte ---------- */
+/* ================================================================== */
+/* Schnitt: Anschluss unten – die Wand steht auf etwas                 */
+/* ================================================================== */
+
+/** Wandstumpf der Reihe „unten" – in jedem Bild dasselbe Rechteck */
+function WandUnten({ geplant }: BildProps) {
+  return (
+    <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x={WX} y={U_WY} width={WD} height={U_WH} />
+  );
+}
 
 /** Wand auf Bodenplatte: L-förmige Anschlusseisen */
 export function DetailBodenplatte({ geplant }: BildProps) {
   return (
     <Bild titel="Anschluss Bodenplatte">
-      <Flaeche arten={["platte", "fundament"]} geplant={geplant} x="6" y="42" width="68" height="14" />
-      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x="30" y="6" width="16" height="36" />
-      <path d="M 36 10 V 46 H 62" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 40 10 V 50 H 62" fill="none" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+      <Flaeche arten={["platte", "fundament"]} geplant={geplant} x="4" y={U_GY} width="72" height={U_GH} />
+      <WandUnten geplant={geplant} />
+      <Stab d="M 35 8 V 48 H 12" />
+      <Stab d="M 45 8 V 48 H 68" schwach />
     </Bild>
   );
 }
@@ -241,157 +293,348 @@ export function DetailBodenplatte({ geplant }: BildProps) {
 export function DetailStreifenfundament({ geplant }: BildProps) {
   return (
     <Bild titel="Anschluss Streifenfundament">
-      <Flaeche arten={["fundament", "platte"]} geplant={geplant} x="16" y="42" width="46" height="14" />
-      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x="30" y="6" width="16" height="36" />
-      <path d="M 36 10 V 50 H 56" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 40 10 V 50 H 22" fill="none" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+      <Flaeche arten={["fundament", "platte"]} geplant={geplant} x="16" y={U_GY} width="48" height={U_GH} />
+      <WandUnten geplant={geplant} />
+      <Stab d="M 35 8 V 48 H 22" />
+      <Stab d="M 45 8 V 48 H 58" schwach />
     </Bild>
   );
 }
 
-/** Wand steht auf Decke */
+/** Wand steht auf einer Decke */
 export function DetailDeckeUnter({ geplant }: BildProps) {
   return (
     <Bild titel="Anschluss Decke unten">
-      <Flaeche arten={["platte"]} geplant={geplant} x="4" y="44" width="72" height="12" />
-      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x="30" y="6" width="16" height="38" />
-      <path d="M 36 12 V 52 H 18" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 40 12 V 52 H 58" fill="none" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+      <Flaeche arten={["platte"]} geplant={geplant} x="2" y={U_GY} width="76" height={U_GH} />
+      <WandUnten geplant={geplant} />
+      <Stab d="M 35 8 V 48 H 12" />
+      <Stab d="M 45 8 V 48 H 68" schwach />
     </Bild>
   );
 }
 
-/** Deckenanschluss oben – die Wand endet unter der Decke */
-export function DetailDeckeUeber({ geplant }: BildProps) {
+/** Freier unterer Rand: Steckbügel fassen die Bewehrung ein */
+export function DetailRandUnten({ geplant }: BildProps) {
   return (
-    <Bild titel="Anschluss Decke oben">
-      <Flaeche arten={["platte", "traeger"]} geplant={geplant} x="4" y="6" width="72" height="12" />
-      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x="30" y="18" width="16" height="38" />
-      <path d="M 36 52 V 10 H 18" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 40 52 V 10 H 58" fill="none" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+    <Bild titel="Freier unterer Rand">
+      <WandUnten geplant={geplant} />
+      <Stab d="M 34 22 V 37 H 46 V 22" />
+      <Stab d="M 34 8 V 30" schwach />
+      <Stab d="M 46 8 V 30" schwach />
     </Bild>
+  );
+}
+
+/* ================================================================== */
+/* Schnitt: Anschluss oben – was über der Wand liegt                   */
+/* ================================================================== */
+
+/** Wandstumpf der Reihe „oben" – in jedem Bild dasselbe Rechteck */
+function WandOben({ geplant }: BildProps) {
+  return (
+    <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x={WX} y={O_WY} width={WD} height={O_WH} />
   );
 }
 
 /**
- * Wand – Decke – Wand: Die geplante Wand läuft über die Decke hinaus weiter.
+ * Decke über der Wand.
  *
- * `seiten` sagt, wohin die Decke geht: beidseits, nur links oder nur rechts.
- * Die Wand darüber ist Bestand (sie wird nicht mitgeplant) und trägt deshalb
- * bewusst keine Arten.
+ * `seiten` sagt, wohin die Decke läuft. Sie wird dabei IMMER durch die Wand
+ * durchgezogen – eine Decke, die an der Wandkante aufhört, gibt es nicht;
+ * sie liegt auf der Wand auf bzw. bindet in sie ein.
+ *
+ * `weiter` heißt: Die Wand läuft über die Decke hinaus weiter (die Wand
+ * darüber ist Bestand und wird nicht mitgeplant). Dann werden die
+ * senkrechten Stäbe als Stoß durch die Decke geführt; sonst biegen sie in
+ * die Decke ab.
  */
-function DeckeDurch({ geplant, seiten }: BildProps & { seiten: "beide" | "links" | "rechts" }) {
+function DeckeOben({
+  geplant,
+  seiten,
+  weiter,
+}: BildProps & { seiten: "beide" | "links" | "rechts"; weiter?: boolean }) {
   const links = seiten !== "rechts";
   const rechts = seiten !== "links";
+  const dx = links ? 2 : WX;
+  const dBreite = (rechts ? 78 : WX + WD) - dx;
+  const titel =
+    `Decke ${seiten === "beide" ? "beidseits" : "nur " + seiten}` +
+    (weiter ? ", Wand läuft weiter" : ", Wand endet");
   return (
-    <Bild titel={`Wand läuft weiter, Decke ${seiten === "beide" ? "beidseits" : seiten}`}>
-      {/* Decke, je nach Seite */}
-      {links && (
-        <Flaeche arten={["platte"]} geplant={geplant} x="2" y="24" width="30" height="11" />
+    <Bild titel={titel}>
+      {/* Decke zuerst: Die Wandstücke stoßen darauf bzw. darunter an. */}
+      <Flaeche arten={["platte"]} geplant={geplant} x={dx} y={O_DY} width={dBreite} height={DD} />
+      {weiter && (
+        <Flaeche arten={[]} geplant={geplant} x={WX} y="2" width={WD} height={O_DY - 2} />
       )}
-      {rechts && (
-        <Flaeche arten={["platte"]} geplant={geplant} x="48" y="24" width="30" height="11" />
+      <WandOben geplant={geplant} />
+      {weiter ? (
+        <>
+          {/* Stoßeisen durch die Decke */}
+          <Stab d="M 35 52 V 5" />
+          <Stab d="M 45 52 V 5" schwach />
+          {/* Anschlusseisen für die Decke, nur wo sie weitergeht */}
+          {links && <Stab d="M 33 44 V 19 H 14" schwach />}
+          {rechts && <Stab d="M 47 44 V 19 H 66" schwach />}
+        </>
+      ) : (
+        <>
+          <Stab d={`M 35 52 V 19 H ${links ? 12 : 56}`} />
+          <Stab d={`M 45 52 V 19 H ${rechts ? 68 : 24}`} schwach />
+        </>
       )}
-      {/* Wand darüber: Bestand, läuft weiter */}
-      <Flaeche arten={[]} geplant={geplant} x="32" y="2" width="16" height="22" />
-      {/* geplante Wand darunter */}
-      <Flaeche arten={["wand"]} geplant={geplant} x="32" y="35" width="16" height="23" />
-      {/* Stoßeisen durch die Decke */}
-      <line x1="36" y1="52" x2="36" y2="8" stroke={stahl} strokeWidth="2.4" />
-      <line x1="44" y1="52" x2="44" y2="8" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
-      {/* Anschlusseisen für die Decke, nur wo sie weitergeht */}
-      {links && <path d="M 34 44 V 30 H 14" fill="none" stroke={stahl} strokeWidth="2" />}
-      {rechts && <path d="M 46 44 V 30 H 66" fill="none" stroke={stahl} strokeWidth="2" />}
     </Bild>
   );
 }
 
-export const DetailDeckeDurch = (p: BildProps) => <DeckeDurch {...p} seiten="beide" />;
-export const DetailDeckeLinks = (p: BildProps) => <DeckeDurch {...p} seiten="links" />;
-export const DetailDeckeRechts = (p: BildProps) => <DeckeDurch {...p} seiten="rechts" />;
+/** Wand läuft weiter – Arbeitsfuge, ohne Decke */
+export function DetailWandWeiterOben({ geplant }: BildProps) {
+  return (
+    <Bild titel="Wand läuft weiter (Arbeitsfuge)">
+      <Flaeche arten={[]} geplant={geplant} x={WX} y="2" width={WD} height={O_WY - 2} />
+      <WandOben geplant={geplant} />
+      <line x1={WX - 4} y1={O_WY} x2={WX + WD + 4} y2={O_WY} stroke={kante} strokeDasharray="3 2" />
+      <Stab d="M 35 52 V 12" />
+      <Stab d="M 45 44 V 5" schwach />
+    </Bild>
+  );
+}
 
-/** Bauteil läuft weiter (Arbeitsfuge mit Übergreifung) */
+/** Freier oberer Rand (Attika): Steckbügel */
+export function DetailRandOben({ geplant }: BildProps) {
+  return (
+    <Bild titel="Freier oberer Rand">
+      <WandOben geplant={geplant} />
+      <Stab d="M 34 42 V 28 H 46 V 42" />
+      <Stab d="M 34 36 V 54" schwach />
+      <Stab d="M 46 36 V 54" schwach />
+    </Bild>
+  );
+}
+
+/* ================================================================== */
+/* Draufsicht: Anschluss links und rechts                              */
+/* ================================================================== */
+
+/**
+ * Die seitlichen Anschlüsse zeigen die Wand in der DRAUFSICHT: Nur so lässt
+ * sich zeigen, wohin eine Ecke abdreht. Das Anschlussende liegt links;
+ * für die rechte Wandseite wird dasselbe Bild gespiegelt (`rechts`) –
+ * zwei Zeichnungen, die auseinanderlaufen können, wären ein Fehler, der
+ * niemandem auffällt.
+ *
+ * „vorne" ist in der Draufsicht unten (zur Ansichtsseite hin), „hinten"
+ * oben. Beim Spiegeln bleibt das so: Gespiegelt wird nur links/rechts.
+ */
+interface SeiteProps extends BildProps {
+  rechts?: boolean;
+}
+
+function Draufsicht({
+  children,
+  titel,
+  rechts,
+}: {
+  children: React.ReactNode;
+  titel: string;
+  rechts?: boolean;
+}) {
+  return (
+    <Bild titel={titel}>
+      <g transform={rechts ? "translate(80,0) scale(-1,1)" : undefined}>{children}</g>
+    </Bild>
+  );
+}
+
+/** Die geplante Wand – in jedem Bild der Reihe dasselbe Rechteck */
+function WandSeite({ geplant }: BildProps) {
+  return (
+    <Flaeche arten={["wand"]} geplant={geplant} x={S_WX} y={S_WY} width={78 - S_WX} height={WD} />
+  );
+}
+
+/** Gerade Bewehrung längs der Wand, über das Anschlussende hinaus */
+function StaebeLaengs({ bis }: { bis: number }) {
+  return (
+    <>
+      <Stab d={`M 50 25 H ${bis}`} />
+      <Stab d={`M 50 35 H ${bis}`} schwach />
+    </>
+  );
+}
+
+export function SeiteFrei({ geplant, rechts }: SeiteProps) {
+  return (
+    <Draufsicht titel="Freies Wandende" rechts={rechts}>
+      <WandSeite geplant={geplant} />
+      <Stab d="M 46 25 H 35 V 35 H 46" />
+      <Stab d="M 40 25 H 62" schwach />
+      <Stab d="M 40 35 H 62" schwach />
+    </Draufsicht>
+  );
+}
+
+export function SeiteWeiter({ geplant, rechts }: SeiteProps) {
+  return (
+    <Draufsicht titel="Wand läuft weiter" rechts={rechts}>
+      <Flaeche arten={[]} geplant={geplant} x="2" y={S_WY} width={S_WX - 2} height={WD} />
+      <WandSeite geplant={geplant} />
+      <line x1={S_WX} y1={S_WY - 4} x2={S_WX} y2={S_WY + WD + 4} stroke={kante} strokeDasharray="3 2" />
+      <StaebeLaengs bis={12} />
+    </Draufsicht>
+  );
+}
+
+/**
+ * Ecke: Die Wand dreht ab, die Eckeisen werden abgewinkelt geführt.
+ *
+ * Der abdrehende Schenkel schließt bündig an die Wand an – die Außenkanten
+ * laufen durch. Genau daran ist die Ecke vom T-Stoß zu unterscheiden, bei
+ * dem die Querwand über die Wand hinaus weiterläuft.
+ */
+function SeiteEcke({ geplant, rechts, nach }: SeiteProps & { nach: "vorne" | "hinten" }) {
+  const hinten = nach === "hinten";
+  return (
+    <Draufsicht titel={`Ecke nach ${nach}`} rechts={rechts}>
+      <Flaeche
+        arten={[]}
+        geplant={geplant}
+        x={S_WX - WD}
+        y={hinten ? 2 : S_WY}
+        width={WD}
+        height={S_WY + WD - 2}
+      />
+      <WandSeite geplant={geplant} />
+      <Stab d={`M 56 25 H 20 V ${hinten ? 6 : 54}`} />
+      <Stab d={`M 56 35 H 26 V ${hinten ? 6 : 54}`} schwach />
+    </Draufsicht>
+  );
+}
+
+/** Wand läuft weiter und eine Wand zweigt ab */
+function SeiteAbzweig({ geplant, rechts, nach }: SeiteProps & { nach: "vorne" | "hinten" }) {
+  const hinten = nach === "hinten";
+  const sy = hinten ? 2 : S_WY + WD;
+  return (
+    <Draufsicht titel={`Wand läuft weiter, Abzweig nach ${nach}`} rechts={rechts}>
+      <Flaeche arten={[]} geplant={geplant} x="2" y={S_WY} width={S_WX - 2} height={WD} />
+      <Flaeche arten={[]} geplant={geplant} x="8" y={sy} width={WD} height={S_WY - 2} />
+      <WandSeite geplant={geplant} />
+      <line x1={S_WX} y1={S_WY - 4} x2={S_WX} y2={S_WY + WD + 4} stroke={kante} strokeDasharray="3 2" />
+      <StaebeLaengs bis={12} />
+      <Stab d={`M 18 28 V ${hinten ? 8 : 52}`} schwach />
+    </Draufsicht>
+  );
+}
+
+/** T-Stoß: Die Wand stößt an eine bestehende Wand, die quer weiterläuft */
+function SeiteStoss({ geplant, rechts, nach }: SeiteProps & { nach: "vorne" | "hinten" }) {
+  const hinten = nach === "hinten";
+  return (
+    <Draufsicht titel={`T-Stoß nach ${nach}`} rechts={rechts}>
+      <Flaeche
+        arten={[]}
+        geplant={geplant}
+        x={S_WX - WD}
+        y={hinten ? 2 : 10}
+        width={WD}
+        height="48"
+      />
+      <WandSeite geplant={geplant} />
+      <StaebeLaengs bis={14} />
+    </Draufsicht>
+  );
+}
+
+/** Kreuzstoß: Die Querwand läuft nach vorne und hinten durch */
+export function SeiteKreuz({ geplant, rechts }: SeiteProps) {
+  return (
+    <Draufsicht titel="Kreuzstoß" rechts={rechts}>
+      <Flaeche arten={[]} geplant={geplant} x="2" y={S_WY} width="8" height={WD} />
+      <Flaeche arten={[]} geplant={geplant} x={S_WX - WD} y="2" width={WD} height="56" />
+      <WandSeite geplant={geplant} />
+      <StaebeLaengs bis={14} />
+    </Draufsicht>
+  );
+}
+
+export const SeiteEckeVorne = (p: SeiteProps) => <SeiteEcke {...p} nach="vorne" />;
+export const SeiteEckeHinten = (p: SeiteProps) => <SeiteEcke {...p} nach="hinten" />;
+export const SeiteAbzweigVorne = (p: SeiteProps) => <SeiteAbzweig {...p} nach="vorne" />;
+export const SeiteAbzweigHinten = (p: SeiteProps) => <SeiteAbzweig {...p} nach="hinten" />;
+export const SeiteStossVorne = (p: SeiteProps) => <SeiteStoss {...p} nach="vorne" />;
+export const SeiteStossHinten = (p: SeiteProps) => <SeiteStoss {...p} nach="hinten" />;
+
+/* ================================================================== */
+/* Bilder anderer Bauteile                                             */
+/* ================================================================== */
+
+/** Deckenanschluss oben, allgemein (Stütze, Träger, Gründung) */
+export function DetailDeckeUeber({ geplant }: BildProps) {
+  return (
+    <Bild titel="Anschluss Decke oben">
+      <Flaeche arten={["platte", "traeger"]} geplant={geplant} x="2" y="6" width="76" height={DD} />
+      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x={WX} y="17" width={WD} height="39" />
+      <Stab d="M 35 52 V 11 H 12" />
+      <Stab d="M 45 52 V 11 H 68" schwach />
+    </Bild>
+  );
+}
+
+/** Bauteil läuft weiter (Arbeitsfuge), allgemeiner Schnitt */
 export function DetailWandWeiter({ geplant }: BildProps) {
   return (
-    <Bild titel="Wand läuft weiter">
-      <Flaeche arten={["wand", "stuetze", "traeger"]} geplant={geplant} x="24" y="4" width="32" height="52" />
-      <line x1="18" y1="30" x2="62" y2="30" stroke={kante} strokeDasharray="3 2" />
-      <line x1="33" y1="8" x2="33" y2="40" stroke={stahl} strokeWidth="2.8" />
-      <line x1="47" y1="20" x2="47" y2="52" stroke={stahl} strokeWidth="2.8" opacity="0.55" />
+    <Bild titel="Bauteil läuft weiter">
+      <Flaeche
+        arten={["wand", "stuetze", "traeger"]}
+        geplant={geplant}
+        x={WX}
+        y="4"
+        width={WD}
+        height="52"
+      />
+      <line x1={WX - 4} y1="30" x2={WX + WD + 4} y2="30" stroke={kante} strokeDasharray="3 2" />
+      <Stab d="M 35 8 V 40" />
+      <Stab d="M 45 20 V 52" schwach />
     </Bild>
   );
 }
 
-/** freier Rand mit Steckbügel (U) */
+/** Freier Rand mit Steckbügeln, allgemeiner Schnitt */
 export function DetailFreierRand({ geplant }: BildProps) {
   return (
     <Bild titel="Freier Rand mit Steckbügeln">
       <Flaeche
         arten={["wand", "stuetze", "traeger", "platte", "fundament"]}
         geplant={geplant}
-        x="24"
+        x={WX}
         y="4"
-        width="32"
+        width={WD}
         height="52"
       />
-      <path d="M 31 36 V 11 H 49 V 36" fill="none" stroke={stahl} strokeWidth="2.8" />
-      <line x1="31" y1="22" x2="31" y2="52" stroke={stahl} strokeWidth="1.8" opacity="0.5" />
-      <line x1="49" y1="22" x2="49" y2="52" stroke={stahl} strokeWidth="1.8" opacity="0.5" />
+      <Stab d="M 34 34 V 11 H 46 V 34" />
+      <Stab d="M 34 22 V 52" schwach />
+      <Stab d="M 46 22 V 52" schwach />
     </Bild>
   );
 }
 
-/* ---------- Anschlussdetails: Draufsichten (Ecke, Stoß) ---------- */
-
-/** Eckausbildung, allgemein (Altbestand ohne Richtungsangabe) */
+/** Eckausbildung, allgemein (Träger-Rahmenknoten, alte Wandauswahl) */
 export function DetailEcke({ geplant }: BildProps) {
   return (
     <Bild titel="Eckausbildung">
       <Form
         arten={["wand", "traeger"]}
         geplant={geplant}
-        d="M 12 4 H 28 V 40 H 76 V 56 H 12 Z"
+        d="M 12 4 H 32 V 38 H 76 V 56 H 12 Z"
       />
-      <path d="M 18 8 V 48 H 70" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 24 8 V 44 H 70" fill="none" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+      <Stab d="M 18 8 V 50 H 70" />
+      <Stab d="M 26 8 V 44 H 70" schwach />
     </Bild>
   );
 }
 
-/**
- * Ecke in Draufsicht: Die geplante Wand endet, die anschließende Wand dreht
- * nach vorne (zur Ansichtsseite) oder nach hinten ab. Die Stahlmenge ist in
- * beiden Richtungen gleich – der Plan soll aber zeigen, wohin die Ecke geht.
- */
-function Ecke({ geplant, nach }: BildProps & { nach: "vorne" | "hinten" }) {
-  const vorne = nach === "vorne";
-  // y-Lage des abdrehenden Schenkels
-  const sy = vorne ? 36 : 2;
-  return (
-    <Bild titel={`Ecke nach ${nach}`}>
-      <Flaeche arten={["wand"]} geplant={geplant} x="2" y="24" width="46" height="12" />
-      <Flaeche arten={[]} geplant={geplant} x="36" y={sy} width="12" height="22" />
-      <path
-        d={vorne ? "M 6 28 H 40 V 54" : "M 6 32 H 40 V 6"}
-        fill="none"
-        stroke={stahl}
-        strokeWidth="2.4"
-      />
-      <path
-        d={vorne ? "M 6 32 H 44 V 54" : "M 6 28 H 44 V 6"}
-        fill="none"
-        stroke={stahl}
-        strokeWidth="2.4"
-        opacity="0.55"
-      />
-    </Bild>
-  );
-}
-
-export const DetailEckeVorne = (p: BildProps) => <Ecke {...p} nach="vorne" />;
-export const DetailEckeHinten = (p: BildProps) => <Ecke {...p} nach="hinten" />;
-
-/** Wandstoß (T-Anschluss), allgemein (Altbestand ohne Richtungsangabe) */
+/** Wandstoß (T-Anschluss), allgemein */
 export function DetailWandstoss({ geplant }: BildProps) {
   return (
     <Bild titel="Wandstoß (T-Anschluss)">
@@ -399,38 +642,16 @@ export function DetailWandstoss({ geplant }: BildProps) {
         arten={["wand", "traeger", "platte", "fundament"]}
         geplant={geplant}
         x="4"
-        y="24"
+        y="22"
         width="52"
-        height="14"
+        height={WD}
       />
-      <Flaeche arten={["stuetze"]} geplant={geplant} x="56" y="4" width="16" height="52" />
-      <line x1="30" y1="29" x2="66" y2="29" stroke={stahl} strokeWidth="2.4" />
-      <line x1="30" y1="33" x2="66" y2="33" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
+      <Flaeche arten={["stuetze"]} geplant={geplant} x="56" y="4" width={WD} height="52" />
+      <Stab d="M 30 28 H 68" />
+      <Stab d="M 30 36 H 68" schwach />
     </Bild>
   );
 }
-
-/**
- * T-Stoß in Draufsicht: Die geplante Wand stößt an eine bestehende Wand, die
- * nach vorne oder nach hinten weiterläuft. Gerade Stoßeisen mit voller
- * Übergreifung – anders als bei der Ecke, wo abgewinkelt wird.
- */
-function Wandstoss({ geplant, nach }: BildProps & { nach: "vorne" | "hinten" }) {
-  const vorne = nach === "vorne";
-  return (
-    <Bild titel={`T-Stoß nach ${nach}`}>
-      <Flaeche arten={["wand"]} geplant={geplant} x="2" y="24" width="46" height="12" />
-      <Flaeche arten={[]} geplant={geplant} x="48" y={vorne ? 24 : 2} width="12" height="34" />
-      <line x1="24" y1="28" x2="58" y2="28" stroke={stahl} strokeWidth="2.4" />
-      <line x1="24" y1="32" x2="58" y2="32" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
-    </Bild>
-  );
-}
-
-export const DetailStossVorne = (p: BildProps) => <Wandstoss {...p} nach="vorne" />;
-export const DetailStossHinten = (p: BildProps) => <Wandstoss {...p} nach="hinten" />;
-
-/* ---------- Auflager, Sturz ---------- */
 
 /** Deckenrand auf Wand aufgelagert */
 export function DetailAuflager({ geplant }: BildProps) {
@@ -444,9 +665,9 @@ export function DetailAuflager({ geplant }: BildProps) {
         width="60"
         height="14"
       />
-      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x="48" y="34" width="16" height="22" />
-      <line x1="8" y1="30" x2="60" y2="30" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 40 24 H 58 V 30" fill="none" stroke={stahl} strokeWidth="2" opacity="0.6" />
+      <Flaeche arten={["wand", "stuetze"]} geplant={geplant} x="44" y="34" width={WD} height="22" />
+      <Stab d="M 8 30 H 60" />
+      <Stab d="M 40 24 H 58 V 30" schwach />
     </Bild>
   );
 }
@@ -470,11 +691,11 @@ export function DetailSturz({ geplant }: BildProps) {
 export function DetailFundamentOrtbeton({ geplant }: BildProps) {
   return (
     <Bild titel="Aufgehendes Ortbetonbauteil">
-      <Flaeche arten={["fundament", "platte"]} geplant={geplant} x="8" y="36" width="64" height="18" />
-      <Flaeche arten={[]} geplant={geplant} x="32" y="8" width="16" height="28" />
-      <path d="M 36 12 V 48 H 58" fill="none" stroke={stahl} strokeWidth="2.4" />
-      <path d="M 44 12 V 48 H 22" fill="none" stroke={stahl} strokeWidth="2.4" opacity="0.55" />
-      <line x1="8" y1="56" x2="72" y2="56" stroke={kante} strokeWidth="1" />
+      <Flaeche arten={["fundament", "platte"]} geplant={geplant} x="8" y={U_GY} width="64" height="16" />
+      <Flaeche arten={[]} geplant={geplant} x={WX} y="8" width={WD} height={U_GY - 8} />
+      <Stab d="M 35 12 V 50 H 58" />
+      <Stab d="M 45 12 V 50 H 22" schwach />
+      <line x1="8" y1="58" x2="72" y2="58" stroke={kante} strokeWidth="1" />
     </Bild>
   );
 }
@@ -486,13 +707,12 @@ export function DetailFundamentKoecher({ geplant }: BildProps) {
       <Form
         arten={["fundament", "platte"]}
         geplant={geplant}
-        d="M 8 30 H 30 V 50 H 50 V 30 H 72 V 54 H 8 Z"
+        d="M 8 30 H 28 V 52 H 52 V 30 H 72 V 56 H 8 Z"
       />
-      <Flaeche arten={[]} geplant={geplant} x="32" y="6" width="16" height="44" />
-      <line x1="12" y1="46" x2="68" y2="46" stroke={stahl} strokeWidth="2.2" />
-      <line x1="12" y1="34" x2="28" y2="34" stroke={stahl} strokeWidth="1.8" />
-      <line x1="52" y1="34" x2="68" y2="34" stroke={stahl} strokeWidth="1.8" />
-      <line x1="8" y1="56" x2="72" y2="56" stroke={kante} strokeWidth="1" />
+      <Flaeche arten={[]} geplant={geplant} x={WX} y="6" width={WD} height="46" />
+      <Stab d="M 12 48 H 68" />
+      <Stab d="M 12 36 H 26" schwach />
+      <Stab d="M 54 36 H 68" schwach />
     </Bild>
   );
 }
@@ -501,35 +721,55 @@ export function DetailFundamentKoecher({ geplant }: BildProps) {
 export function DetailFundamentMauerwerk({ geplant }: BildProps) {
   return (
     <Bild titel="Aufgehendes Mauerwerk">
-      <Flaeche arten={["fundament", "platte"]} geplant={geplant} x="8" y="36" width="64" height="18" />
-      <Flaeche arten={[]} geplant={geplant} x="30" y="8" width="20" height="26" />
-      {[13, 17.5, 22, 26.5, 31].map((y) => (
-        <line key={y} x1="30" y1={y} x2="50" y2={y} stroke={BESTAND_KANTE} strokeWidth="0.7" />
+      <Flaeche arten={["fundament", "platte"]} geplant={geplant} x="8" y={U_GY} width="64" height="16" />
+      <Flaeche arten={[]} geplant={geplant} x={WX - 2} y="10" width={WD + 4} height={U_GY - 10} />
+      {[14, 19, 24, 29, 34].map((y) => (
+        <line key={y} x1={WX - 2} y1={y} x2={WX + WD + 2} y2={y} stroke={BESTAND_KANTE} strokeWidth="0.7" />
       ))}
       {/* Abdichtung zwischen Fundament und Mauerwerk */}
-      <line x1="28" y1="35" x2="52" y2="35" stroke={kante} strokeWidth="1.4" />
-      <line x1="12" y1="45" x2="68" y2="45" stroke={stahl} strokeWidth="2.2" />
-      <line x1="8" y1="56" x2="72" y2="56" stroke={kante} strokeWidth="1" />
+      <line x1={WX - 6} y1={U_GY} x2={WX + WD + 6} y2={U_GY} stroke={kante} strokeWidth="1.6" />
+      <Stab d="M 12 48 H 68" />
+      <line x1="8" y1="58" x2="72" y2="58" stroke={kante} strokeWidth="1" />
     </Bild>
   );
 }
 
 /* ---------- Zuordnung bildId → Vorschaubild ---------- */
 
+interface Eintrag {
+  bild: (p: BildProps) => React.ReactElement;
+  arten: Teilart[];
+}
+
 /**
- * Die Bauteilmodule in lib/bauteile/ bleiben frei von React und verweisen
- * deshalb nur über eine `bildId` auf ihr Vorschaubild. Hier wird daraus das
- * konkrete SVG.
- *
+ * Die seitlichen Anschlüsse gibt es zweimal: `l_…` mit dem Anschlussende
+ * links und `r_…` gespiegelt. Beide entstehen aus derselben Zeichnung.
+ */
+const SEITEN: Record<string, (p: SeiteProps) => React.ReactElement> = {
+  frei: SeiteFrei,
+  weiter: SeiteWeiter,
+  ecke_vorne: SeiteEckeVorne,
+  ecke_hinten: SeiteEckeHinten,
+  abzweig_vorne: SeiteAbzweigVorne,
+  abzweig_hinten: SeiteAbzweigHinten,
+  stoss_vorne: SeiteStossVorne,
+  stoss_hinten: SeiteStossHinten,
+  kreuz: SeiteKreuz,
+};
+
+const seitenBilder: Record<string, Eintrag> = {};
+for (const [id, Bild] of Object.entries(SEITEN)) {
+  seitenBilder[`l_${id}`] = { bild: (p) => <Bild {...p} />, arten: ["wand"] };
+  seitenBilder[`r_${id}`] = { bild: (p) => <Bild {...p} rechts />, arten: ["wand"] };
+}
+
+/**
  * `arten` zählt auf, welche Bauteile das Bild überhaupt enthält. Daran
  * erkennt `Detailbild`, ob es das geplante Teil hervorheben kann – und
  * scripts/test-berechnung.ts prüft damit, dass jedes Bauteil in jedem seiner
  * Detailbilder auch vorkommt.
  */
-export const DETAILBILDER: Record<
-  string,
-  { bild: (p: BildProps) => React.ReactElement; arten: Teilart[] }
-> = {
+export const DETAILBILDER: Record<string, Eintrag> = {
   // Bauteil-Icons (neutral, kein geplantes Teil hervorzuheben)
   icon_wand: { bild: IconWand, arten: [] },
   icon_deckenplatte: { bild: IconDeckenplatte, arten: [] },
@@ -539,54 +779,57 @@ export const DETAILBILDER: Record<
   icon_streifenfundament: { bild: IconStreifenfundament, arten: [] },
   icon_einzelfundament: { bild: IconEinzelfundament, arten: [] },
   icon_stuetzmauer: { bild: IconStuetzmauer, arten: [] },
-  // Anschlussdetails
-  bodenplatte: {
-    bild: DetailBodenplatte,
-    arten: ["platte", "fundament", "wand", "stuetze"],
-  },
+  // Anschluss unten
+  bodenplatte: { bild: DetailBodenplatte, arten: ["platte", "fundament", "wand", "stuetze"] },
   streifenfundament: {
     bild: DetailStreifenfundament,
     arten: ["fundament", "platte", "wand", "stuetze"],
   },
   decke_unter: { bild: DetailDeckeUnter, arten: ["platte", "wand", "stuetze"] },
-  decke_ueber: {
-    bild: DetailDeckeUeber,
-    arten: ["platte", "traeger", "wand", "stuetze"],
+  rand_unten: { bild: DetailRandUnten, arten: ["wand", "stuetze"] },
+  // Anschluss oben
+  decke_beid_ende: { bild: (p) => <DeckeOben {...p} seiten="beide" />, arten: ["platte", "wand"] },
+  decke_beid_weiter: {
+    bild: (p) => <DeckeOben {...p} seiten="beide" weiter />,
+    arten: ["platte", "wand"],
   },
-  decke_durch: { bild: DetailDeckeDurch, arten: ["platte", "wand"] },
-  decke_links: { bild: DetailDeckeLinks, arten: ["platte", "wand"] },
-  decke_rechts: { bild: DetailDeckeRechts, arten: ["platte", "wand"] },
+  decke_links_ende: { bild: (p) => <DeckeOben {...p} seiten="links" />, arten: ["platte", "wand"] },
+  decke_links_weiter: {
+    bild: (p) => <DeckeOben {...p} seiten="links" weiter />,
+    arten: ["platte", "wand"],
+  },
+  decke_rechts_ende: {
+    bild: (p) => <DeckeOben {...p} seiten="rechts" />,
+    arten: ["platte", "wand"],
+  },
+  decke_rechts_weiter: {
+    bild: (p) => <DeckeOben {...p} seiten="rechts" weiter />,
+    arten: ["platte", "wand"],
+  },
+  wand_weiter_oben: { bild: DetailWandWeiterOben, arten: ["wand"] },
+  rand_oben: { bild: DetailRandOben, arten: ["wand", "stuetze"] },
+  // Anschluss links und rechts (Draufsicht, gespiegelt)
+  ...seitenBilder,
+  // Bilder anderer Bauteile
+  decke_ueber: { bild: DetailDeckeUeber, arten: ["platte", "traeger", "wand", "stuetze"] },
   wand_weiter: { bild: DetailWandWeiter, arten: ["wand", "stuetze", "traeger"] },
   freier_rand: {
     bild: DetailFreierRand,
     arten: ["wand", "stuetze", "traeger", "platte", "fundament"],
   },
   ecke: { bild: DetailEcke, arten: ["wand", "traeger"] },
-  ecke_vorne: { bild: DetailEckeVorne, arten: ["wand"] },
-  ecke_hinten: { bild: DetailEckeHinten, arten: ["wand"] },
   wandstoss: {
     bild: DetailWandstoss,
     arten: ["wand", "traeger", "platte", "fundament", "stuetze"],
   },
-  stoss_vorne: { bild: DetailStossVorne, arten: ["wand"] },
-  stoss_hinten: { bild: DetailStossHinten, arten: ["wand"] },
   auflager: {
     bild: DetailAuflager,
     arten: ["platte", "traeger", "fundament", "wand", "stuetze"],
   },
   sturz: { bild: DetailSturz, arten: ["wand"] },
-  fundament_ortbeton: {
-    bild: DetailFundamentOrtbeton,
-    arten: ["fundament", "platte"],
-  },
-  fundament_koecher: {
-    bild: DetailFundamentKoecher,
-    arten: ["fundament", "platte"],
-  },
-  fundament_mauerwerk: {
-    bild: DetailFundamentMauerwerk,
-    arten: ["fundament", "platte"],
-  },
+  fundament_ortbeton: { bild: DetailFundamentOrtbeton, arten: ["fundament", "platte"] },
+  fundament_koecher: { bild: DetailFundamentKoecher, arten: ["fundament", "platte"] },
+  fundament_mauerwerk: { bild: DetailFundamentMauerwerk, arten: ["fundament", "platte"] },
 };
 
 /**

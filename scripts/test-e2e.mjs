@@ -68,7 +68,7 @@ await obenGruppe
 if ((await obenGruppe.locator(".bild-knopf.gewaehlt").count()) !== 1)
   throw new Error("Nach dem Klick darf nur ein Bild je Detail gewählt sein.");
 // Zurück auf die Vorgabe, damit der Demo-Checkout unverändert läuft
-await obenGruppe.locator('button[aria-label="Decke oben, Wand endet"]').click();
+await obenGruppe.locator('button[aria-label="Decke beidseits, Wand endet"]').click();
 
 /* --- Schritt 5: Bewehrung je Stelle --- */
 await seite.click("text=Weiter →");
