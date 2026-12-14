@@ -52,6 +52,9 @@ jobs:
       - name: Dokumente erzeugen
         run: npm run test:pdf
 
+      - name: Inhalt der Dokumente prüfen
+        run: npm run test:dokumente
+
       - name: Layout der Dokumente prüfen
         run: npm run test:layout
 
