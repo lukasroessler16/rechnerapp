@@ -58,6 +58,9 @@ jobs:
       - name: Layout der Dokumente prüfen
         run: npm run test:layout
 
+      - name: Laufzeiten prüfen
+        run: npm run test:tempo
+
       - name: Bauen
         run: npm run build
 
@@ -67,7 +70,7 @@ jobs:
       # die Stellen, an denen ein Fehler unmittelbar Geld kostet.
 
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Anwendung starten
         run: |
@@ -88,6 +91,32 @@ jobs:
 
       - name: Barrierefreiheit prüfen
         run: npm run test:a11y
+
+      # ---- Firefox und WebKit ---------------------------------------------
+      # WebKit ist der wichtigste dieser beiden: Auf iPhone und iPad ist JEDER
+      # Browser WebKit, und auf der Baustelle wird das Handy benutzt. Gerade
+      # der selbsttätige Download des ZIP nach der Zahlung ist die Stelle, an
+      # der sich die Engines erfahrungsgemäß unterscheiden – und wenn er dort
+      # nicht geht, hat jemand bezahlt und bekommt nichts.
+      #
+      # Diese beiden Läufe blockieren vorerst NICHT. Grund: Sie konnten bei
+      # ihrer Einrichtung nicht ausprobiert werden (die Browser ließen sich
+      # in der Entwicklungsumgebung nicht herunterladen). Der erste CI-Lauf
+      # ist damit die erste Erhebung. Sobald beide einmal grün waren, gehört
+      # continue-on-error entfernt – sonst ist es keine Prüfung, sondern
+      # Dekoration.
+
+      - name: Ablauf in Firefox
+        continue-on-error: true
+        env:
+          BROWSER: firefox
+        run: npm run test:e2e
+
+      - name: Ablauf in WebKit (Safari, iPhone, iPad)
+        continue-on-error: true
+        env:
+          BROWSER: webkit
+        run: npm run test:e2e
 
       # ---- Informativ ----------------------------------------------------
 

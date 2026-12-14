@@ -94,7 +94,14 @@ ungeprüft ist, kann entscheiden, ob er damit leben will.
   einer zur Tragwerksplanung befugten Person bestätigt werden.
 * **`test:dokumente` prüft, was gezeichnet wurde, nicht die fertige Datei.**
   Ein Fehler beim Einbetten der Schrift fiele dort nicht auf.
-* **Nur Chromium.** Firefox und WebKit sind nicht geprüft.
+* **Firefox und WebKit laufen in der CI, aber blockieren dort nicht.** Sie
+  konnten bei ihrer Einrichtung nicht ausprobiert werden, weil sich die
+  Browser in der Entwicklungsumgebung nicht herunterladen ließen; der erste
+  CI-Lauf ist die erste Erhebung. WebKit ist der wichtigere der beiden: Auf
+  iPhone und iPad ist jeder Browser WebKit. Sobald beide einmal grün waren,
+  gehört `continue-on-error` aus dem Workflow entfernt – sonst ist es keine
+  Prüfung, sondern Dekoration.
+  Aufruf lokal: `BROWSER=webkit npm run test:e2e -- 3100`.
 * **Keine echten Geräte.** Ein simulierter Handy-Bildschirm ist kein Handy.
 * **Keine Barrierefreiheitsprüfung.**
 * **Keine Lasttests**, keine Messung von Ladezeit oder Bundlegröße.

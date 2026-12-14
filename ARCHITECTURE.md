@@ -142,6 +142,36 @@ SPEICHER_OPTIONEN.md.
 
 ---
 
+## Leistung
+
+Gemessen am 14.12.2026 gegen einen Produktionsbuild:
+
+| Größe | Wert |
+|---|---|
+| Berechnung je Bauteil | 0,1 ms |
+| Berechnung Wand 20 m mit 12 Öffnungen | 0,2 ms |
+| Bauplan dieser Wand erzeugen | 46 ms |
+| Biegeliste / Stückliste | 38 / 18 ms |
+| Seitengewicht (Startseite, Rechner, Beispiele) | rund 800 kB, davon 622 kB JavaScript |
+| DOM bereit | 47 bis 152 ms |
+
+**Die Serverseite ist unkritisch.** Das langsamste Dokument braucht 46 ms;
+die Laufzeitgrenze einer Vercel-Funktion liegt um Größenordnungen darüber.
+`npm run test:tempo` hält das mit Grenzen fest, die rund zwanzigfach über
+dem gemessenen Wert liegen — eng genug, dass eine Verzehnfachung auffällt.
+
+**Das JavaScript-Bündel ist die einzige schwere Stelle**, und es ist
+untersucht: `pdf-lib` und `jszip` landen **nicht** im Browser (nachgeprüft in
+den erzeugten Dateien), sie laufen nur in den API-Routen. Was im Browser
+liegt, ist React und Next sowie der **vollständige Berechnungskern** mit
+allen acht Bauteilmodulen und den Normdaten.
+
+Letzteres ist kein Versehen, sondern der Preis der Live-Skizze: Jede
+Eingabe rechnet sofort und ohne Serveranfrage. Es herauszulösen hieße, bei
+jedem Tastendruck zum Server zu gehen — spürbar träger auf einer Baustelle
+mit schlechtem Netz, also genau dort, wo das kleinere Bündel helfen sollte.
+Das ist abgewogen und so belassen.
+
 ## Warum keine Datenbank
 
 Eine Datenbank wäre ein Dienst mehr, ein Vertrag mehr, eine Löschpflicht

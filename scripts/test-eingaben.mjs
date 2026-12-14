@@ -10,7 +10,7 @@
  *  5. Fehlerhafte Schritte werden in der Schrittleiste markiert
  *  6. Die Zahlung ist bei Eingabefehlern gesperrt
  */
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import { existsSync } from "fs";
 
 const BASIS = `http://localhost:${process.argv[2] ?? 3100}`;
@@ -18,17 +18,30 @@ const BASIS = `http://localhost:${process.argv[2] ?? 3100}`;
 /**
  * Browser starten.
  *
+ * BROWSER=chromium|firefox|webkit wählt die Engine; ohne Angabe Chromium.
+ * WebKit ist dabei der wichtigste Fall, auch wenn er am seltensten läuft:
+ * Auf iPhone und iPad ist JEDER Browser WebKit, und auf der Baustelle wird
+ * das Handy benutzt. Was dort nicht geht, geht für einen Teil der zahlenden
+ * Kundschaft gar nicht.
+ *
  * Lokal und in der Entwicklungsumgebung liegt ein Chromium an einem festen
- * Pfad; in der CI installiert Playwright seinen eigenen. Ein fest verdrahteter
+ * Pfad; in der CI installiert Playwright seine eigenen. Ein fest verdrahteter
  * Pfad liesse den Test dort scheitern, ohne dass es am Programm liegt –
  * deshalb wird er nur benutzt, wenn er auch existiert.
  */
+const ENGINE = process.env.BROWSER ?? "chromium";
+function motor() {
+  if (ENGINE === "firefox") return firefox;
+  if (ENGINE === "webkit") return webkit;
+  return chromium;
+}
 function browserOptionen() {
+  if (ENGINE !== "chromium") return {};
   const pfad = process.env.CHROMIUM ?? "/opt/pw-browsers/chromium";
   return existsSync(pfad) ? { executablePath: pfad } : {};
 }
 
-const browser = await chromium.launch(browserOptionen());
+const browser = await motor().launch(browserOptionen());
 const seite = await browser.newPage({ viewport: { width: 1400, height: 1050 } });
 const fehler = [];
 seite.on("pageerror", (e) => fehler.push("pageerror: " + e.message));
