@@ -26,6 +26,20 @@ Nationalen Anhang (DIN EN 1992-1-1/NA).
 
 ---
 
+## Unterlagen im Repository
+
+| Datei | Inhalt |
+|---|---|
+| **ARCHITECTURE.md** | Aufbau, Datenflüsse, Weg einer Zahlung |
+| **CALCULATIONS.md** | alle Formeln, Normbezüge, Rundungsregeln – und die offenen fachlichen Prüfpunkte |
+| **TESTING.md** | Teststrategie und bekannte Grenzen |
+| **SECURITY.md** | Zugangsschutz, Uploads, Header, Geheimnisse |
+| **PRIVACY.md** | welche Daten entstehen, wohin sie gehen, wie lange |
+| **CHANGELOG.md** | was ein Ergebnis ändert – und das Verfahren bei Rechenfehlern |
+| **RELEASE_CHECKLIST.md** | technische, rechtliche und fachliche Freigabe |
+| **SPEICHER_OPTIONEN.md** | Entscheidungsvorlage: wo gekaufte Dokumente liegen |
+| **BESTANDSAUFNAHME.md** | Zustand vom 14.12.2026, Befunde nach Dringlichkeit |
+
 ## 1. Wie die App funktioniert
 
 * **7-Schritte-Wizard:** Bauteil → Maße → Öffnungen → Anschlussdetails →
@@ -99,11 +113,17 @@ Dann im Browser öffnen: <http://localhost:3000>
 Prüfskripte:
 
 ```bash
-npm test        # Typen, Stil, Berechnungskern, Betriebsabsicherungen, PDFs
-npm run pruefen # dasselbe plus vollständiger Build – vor jedem Deploy
-npm run dev &   # für den End-to-End-Test muss ein Server laufen
-npm run test:e2e -- 3000
+npm test         # Typen, Stil, Berechnung, Betrieb, PDFs, Dokumentinhalt, Layout
+npm run pruefen  # dasselbe plus vollständiger Build – vor jedem Deploy
+npm run freigabe # Freigabereife: Platzhalter und Pflichtvariablen
+
+# Browser-Tests brauchen einen laufenden Server:
+STRIPE_SECRET_KEY= DEMO_MODUS=1 npm run dev -- -p 3100 &
+npm run test:eingaben -- 3100
+npm run test:e2e -- 3100
 ```
+
+Was jedes Programm festhält und was ungeprüft bleibt: **TESTING.md**.
 
 > **Wichtig – Demo-Modus und Produktion:** Sobald ein `STRIPE_SECRET_KEY`
 > gesetzt ist, ist der Demo-Modus abgeschaltet. Und in Produktion gibt es
