@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from "fs";
 import { MATTEN_STOSS_STANDARD } from "../lib/normdaten";
 import { berechneBewehrung } from "../lib/bewehrung";
+import { BERECHNUNGS_VERSION } from "../lib/version";
 import { erzeugeBauplan } from "../lib/pdf/bauplan";
 import { erzeugeBiegeliste } from "../lib/pdf/biegeliste";
 import { erzeugeStueckliste } from "../lib/pdf/stueckliste";
@@ -145,9 +146,10 @@ async function main() {
   for (const projekt of faelle) {
     const ergebnis = berechneBewehrung(projekt);
     const p = `/tmp/pdf/${projekt.bauteil}`;
-    writeFileSync(`${p}-Bauplan.pdf`, await erzeugeBauplan(projekt, ergebnis));
-    writeFileSync(`${p}-Biegeliste.pdf`, await erzeugeBiegeliste(projekt, ergebnis));
-    writeFileSync(`${p}-Stueckliste.pdf`, await erzeugeStueckliste(projekt, ergebnis));
+    const stempel = `Testlauf · Berechnung v${BERECHNUNGS_VERSION}`;
+    writeFileSync(`${p}-Bauplan.pdf`, await erzeugeBauplan(projekt, ergebnis, stempel));
+    writeFileSync(`${p}-Biegeliste.pdf`, await erzeugeBiegeliste(projekt, ergebnis, stempel));
+    writeFileSync(`${p}-Stueckliste.pdf`, await erzeugeStueckliste(projekt, ergebnis, stempel));
     console.log(
       `${projekt.bauteil.padEnd(13)} → ${ergebnis.positionen.length} Positionen, ${ergebnis.gesamtgewicht} kg`
     );

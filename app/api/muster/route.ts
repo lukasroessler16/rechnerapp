@@ -13,6 +13,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { musterProjekt } from "@/lib/muster";
+import { musterStempel } from "@/lib/version";
 import { bauteilModul, istBauteil } from "@/lib/bauteile";
 import { berechneBewehrung } from "@/lib/bewehrung";
 import { erzeugeBauplan } from "@/lib/pdf/bauplan";
@@ -53,10 +54,10 @@ export async function GET(req: NextRequest) {
     const ergebnis = berechneBewehrung(projekt);
     const pdf =
       typ === "bauplan"
-        ? await erzeugeBauplan(projekt, ergebnis)
+        ? await erzeugeBauplan(projekt, ergebnis, musterStempel())
         : typ === "biegeliste"
-          ? await erzeugeBiegeliste(projekt, ergebnis)
-          : await erzeugeStueckliste(projekt, ergebnis);
+          ? await erzeugeBiegeliste(projekt, ergebnis, musterStempel())
+          : await erzeugeStueckliste(projekt, ergebnis, musterStempel());
 
     // Dateiname mit Bauteil: Wer sich mehrere Muster ansieht, findet sie
     // im Download-Ordner sonst nicht mehr auseinander.

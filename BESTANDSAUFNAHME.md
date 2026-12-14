@@ -57,10 +57,11 @@ dieser Sitzung verwehrt. Bitte `/beispiele` einmal mit erzwungenem Neuladen
 reparieren. Steht weiter 464,8 kg, läuft die Veröffentlichung auf einem alten
 Stand – dann ist das ein Deployment-Problem, kein Rechenproblem.
 
-Die eigentliche Lehre aus dem Vorfall ist trotzdem ernst: **Es gibt keine
-Versionsangabe auf Seite und Dokument.** Niemand – auch ich nicht – kann
-einem Ergebnis ansehen, aus welchem Programmstand es stammt. Das gehört
-behoben (siehe P1-1).
+Die eigentliche Lehre aus dem Vorfall bleibt: **Den verglichenen Zahlen war
+nicht anzusehen, aus welchem Stand sie kamen.** Seit dem 14.12. steht neben
+jedem Gewicht auf dem Bildschirm und auf jedem Dokument – auch auf den
+Musterdokumenten – die Berechnungsversion. Zwei Zahlen mit verschiedener
+Version sind nicht vergleichbar, und das sieht man ihnen jetzt an.
 
 ---
 
@@ -219,7 +220,7 @@ gehört in Phase 2, zusammen mit der geforderten Übersicht je Bauteil
 
 | Nr. | Befund |
 |---|---|
-| P1-1 | Weder Seite noch Dokument nennt Programm-, Berechnungs- oder Dokumentversion. Ohne das ist jede Abweichung unauflösbar – genau wie beim jetzt gemeldeten Fall. |
+| P1-1 | ~~Weder Seite noch Dokument nennt eine Version.~~ **Korrektur vom 14.12.: Das war zu pauschal.** Die bezahlten Dokumente trugen bereits einen Stempel mit Code-Stand und Zahlungsreferenz, und die Zahlungssession hält den Code-Stand des Kauftags (`b`). Tatsächlich fehlten: die Version **auf dem Bildschirm** (genau dort wurden die 464,8 kg abgelesen), der Stempel auf den **Musterdokumenten** (genau die wurden verglichen) und eine **Berechnungsversion**, die sich nur bei echten Mengenänderungen erhöht. Alle drei sind am 14.12. ergänzt. |
 | P1-2 | `next@16.3.1`: `npm audit` meldet kritische Hinweise, Behebung in 16.5.1. Betroffen sind u. a. Image-Optimization und `next/og` (die App hat ein `opengraph-image`). Mehrere Einträge gelten nur für selbst gehostete oder Windows-Server, also hier vermutlich nicht – das gehört einzeln bewertet, nicht pauschal. |
 | P1-3 | `test:layout`, `test:e2e` und `test:eingaben` laufen **nicht** in der CI (nur typecheck, lint, test:berechnung, test:betrieb, test:pdf, build). Der Browser-Test ist damit auf meine manuellen Läufe angewiesen. |
 | P1-4 | Kein Rollback-Verfahren und keine Beschreibung, was bei einem nachträglich entdeckten Rechenfehler in bereits verkauften Dokumenten zu tun ist. |

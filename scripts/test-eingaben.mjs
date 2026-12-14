@@ -11,12 +11,24 @@
  *  6. Die Zahlung ist bei Eingabefehlern gesperrt
  */
 import { chromium } from "playwright";
+import { existsSync } from "fs";
 
 const BASIS = `http://localhost:${process.argv[2] ?? 3100}`;
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium",
-});
+/**
+ * Browser starten.
+ *
+ * Lokal und in der Entwicklungsumgebung liegt ein Chromium an einem festen
+ * Pfad; in der CI installiert Playwright seinen eigenen. Ein fest verdrahteter
+ * Pfad liesse den Test dort scheitern, ohne dass es am Programm liegt –
+ * deshalb wird er nur benutzt, wenn er auch existiert.
+ */
+function browserOptionen() {
+  const pfad = process.env.CHROMIUM ?? "/opt/pw-browsers/chromium";
+  return existsSync(pfad) ? { executablePath: pfad } : {};
+}
+
+const browser = await chromium.launch(browserOptionen());
 const seite = await browser.newPage({ viewport: { width: 1400, height: 1050 } });
 const fehler = [];
 seite.on("pageerror", (e) => fehler.push("pageerror: " + e.message));
@@ -73,7 +85,13 @@ if ((await seite.locator(".schritte li.fehlerhaft").count()) < 1)
   throw new Error("Fehlerhafter Schritt wird in der Leiste nicht markiert");
 
 /* 6) Zahlung bei Eingabefehlern gesperrt */
-await seite.click("li:has-text('7 Ergebnis')");
+/*
+ * Den Schritt über seinen Namen ansprechen, nicht über seine Nummer: Als im
+ * Oktober der Schritt "Bewehrung" dazukam, wurde aus "7 Ergebnis" das achte
+ * Feld – und diese Prüfung lief seither ins Leere, ohne dass es jemandem
+ * auffiel, weil sie in der CI nicht mitlief. Beides ist jetzt behoben.
+ */
+await seite.click(".schritte li:has-text('Ergebnis')");
 await seite.waitForSelector(".fehlerbox");
 await seite.check(".zustimmung input");
 if (!(await seite.locator("button:has-text('Jetzt freischalten')").isDisabled()))

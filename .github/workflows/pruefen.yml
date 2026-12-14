@@ -2,9 +2,17 @@
 # und die Rechenergebnisse stimmen.
 #
 # Warum: Die Berechnungstests halten unter anderem die Wand-Regression fest
-# (446,7 kg, 12 Positionen). Ändert eine Anpassung an einem anderen Bauteil
+# (381,4 kg, 11 Positionen). Ändert eine Anpassung an einem anderen Bauteil
 # versehentlich die Wand, fällt das hier auf – und nicht erst bei einem
 # Kunden, der danach Baustahl bestellt.
+#
+# Zwei Arten von Prüfungen laufen hier:
+#   blockierend  – Typen, Stil, Berechnung, Betrieb, PDFs, Layout, Browser.
+#                  Schlägt eine fehl, ist der Stand nicht auslieferbar.
+#   informativ   – die Freigabereife. Sie bleibt rot, bis die
+#                  Unternehmensdaten in den Rechtstexten stehen; das ist
+#                  ein bekannter offener Punkt und soll die Entwicklung
+#                  nicht blockieren, aber auch nicht in Vergessenheit geraten.
 
 name: Prüfen
 
@@ -38,11 +46,45 @@ jobs:
       - name: Berechnungen prüfen
         run: npm run test:berechnung
 
-      - name: Betriebsabsicherungen prüfen
+      - name: Betrieb prüfen
         run: npm run test:betrieb
 
-      - name: PDF-Erzeugung prüfen
+      - name: Dokumente erzeugen
         run: npm run test:pdf
+
+      - name: Layout der Dokumente prüfen
+        run: npm run test:layout
 
       - name: Bauen
         run: npm run build
+
+      # ---- Browser-Tests ------------------------------------------------
+      # Sie liefen bisher nur von Hand. Gerade sie halten aber fest, dass die
+      # Paywall dicht ist und der Webhook eine Signatur verlangt – das sind
+      # die Stellen, an denen ein Fehler unmittelbar Geld kostet.
+
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: Anwendung starten
+        run: |
+          STRIPE_SECRET_KEY= DEMO_MODUS=1 npx next dev -p 3100 > /tmp/dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:3100/rechner; then
+              echo "Server läuft nach ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "Server ist nicht hochgekommen:"; cat /tmp/dev.log; exit 1
+
+      - name: Eingaben prüfen
+        run: npm run test:eingaben
+
+      - name: Ablauf im Browser prüfen
+        run: npm run test:e2e
+
+      # ---- Informativ ----------------------------------------------------
+
+      - name: Freigabereife (informativ, blockiert nicht)
+        continue-on-error: true
+        run: npm run freigabe

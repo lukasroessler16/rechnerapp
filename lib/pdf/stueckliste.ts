@@ -31,7 +31,8 @@ export async function erzeugeStueckliste(
   projekt: Projekt,
   ergebnis: Ergebnis,
   /** Herkunftsvermerk (Code-Stand, Zahlungsreferenz) für den Blattfuß */
-  stempel?: string,
+  /** Pflicht: Ohne Stempel liesse sich ein Blatt keiner Berechnung zuordnen */
+  stempel: string,
   /** Längen aller Abschnitte und Index des hier gezeigten (bei geteilter Wand) */
   abschnitte?: { laengen: number[]; aktiv: number },
 ): Promise<Uint8Array> {

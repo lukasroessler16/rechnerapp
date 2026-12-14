@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { ereignis } from "@/lib/statistik";
 import { Projekt } from "@/lib/types";
 import { berechneBewehrung } from "@/lib/bewehrung";
+import { BERECHNUNGS_VERSION } from "@/lib/version";
 import { hatFehler, pruefeProjekt } from "@/lib/validierung";
 
 const PREIS = process.env.NEXT_PUBLIC_PREIS_EUR ?? "29";
@@ -201,7 +202,12 @@ export default function Vorschau({
       <div className="kennwert-gitter">
         <div className="kennwert">
           <div className="kw-wert">{ergebnis.gesamtgewicht.toLocaleString("de-AT")} kg</div>
-          <div className="kw-name">Baustahl gesamt</div>
+          {/*
+            Der Rechenstand steht beim Gewicht, nicht im Impressum: Wer zwei
+            Ergebnisse vergleicht, muss ohne Suchen sehen können, ob sie
+            überhaupt vergleichbar sind.
+          */}
+          <div className="kw-name">Baustahl gesamt · Berechnung v{BERECHNUNGS_VERSION}</div>
         </div>
         <div className="kennwert">
           <div className="kw-wert">{k.gewaehlteMatte}</div>

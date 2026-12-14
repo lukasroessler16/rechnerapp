@@ -9,6 +9,7 @@ import {
 import { Detailbild } from "@/components/DetailBilder";
 import { MUSTERPROJEKT, musterProjekt } from "@/lib/muster";
 import { berechneBewehrung } from "@/lib/bewehrung";
+import { BERECHNUNGS_VERSION } from "@/lib/version";
 import { BAUTEILE, KATEGORIEN } from "@/lib/bauteile";
 import { DEUTSCHLAND, OESTERREICH, cnomAusExposition } from "@/lib/regelwerk";
 
@@ -226,7 +227,10 @@ export default function Beispiele() {
                 <dt>Ergebnis</dt>
                 <dd>
                   <strong>
-                    {ergebnis.gesamtgewicht.toLocaleString("de-AT")} kg
+                    {ergebnis.gesamtgewicht.toLocaleString("de-AT")} kg{" "}
+                    <span className="rechenstand">
+                      Berechnung v{BERECHNUNGS_VERSION}
+                    </span>
                   </strong>{" "}
                   in {ergebnis.positionen.length} Positionen
                 </dd>

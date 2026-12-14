@@ -50,6 +50,28 @@ export const MIGRATIONEN: Record<number, (daten: unknown) => unknown> = {
 };
 
 /**
+ * Stand der RECHENREGELN – nicht des Codes.
+ *
+ * Der Git-Commit (siehe codeStand) ändert sich bei jeder Änderung, auch bei
+ * einer rein gestalterischen. Für die Frage „bekomme ich heute dieselben
+ * Mengen wie am Kauftag?" ist er damit zu laut. Diese Zahl steigt nur, wenn
+ * sich an einem Ergebnis etwas ändert – und dann steht im CHANGELOG, was.
+ *
+ * 1 – bis 12.11.2026
+ * 2 – ab 13.11.2026: Die Anschlusseisen zwischen Gründung und aufgehender
+ *     Wand gehören dem Bauteil darunter. Die Wand rechnet sie nicht mehr
+ *     mit (Musterwand 464,8 → 399,5 kg), das Streifenfundament dafür schon.
+ *     Grund: Wer Gründung und Wand zusammen plante, bestellte sie doppelt.
+ *
+ * Diese Zahl steht auf jedem Dokument und auf dem Bildschirm. Wer zwei
+ * Ergebnisse vergleicht, sieht damit sofort, ob sie überhaupt vergleichbar
+ * sind. Genau das hat im Dezember 2026 gefehlt, als eine zwischengespeicherte
+ * Beispielseite (Stand 1) neben einem frischen Musterdokument (Stand 2) stand
+ * und die Differenz wie ein Rechenfehler aussah.
+ */
+export const BERECHNUNGS_VERSION = 2;
+
+/**
  * Code-Stand, mit dem gerade gerechnet wird.
  * Auf Vercel liefert VERCEL_GIT_COMMIT_SHA den Commit automatisch; lokal
  * kann APP_VERSION gesetzt werden. Ohne beides: "dev".
@@ -68,7 +90,21 @@ export function codeStand(): string {
 export function dokumentStempel(opts: {
   codeStand: string;
   sessionId?: string;
+  /** Rechenstand, unter dem das Dokument entstanden ist */
+  berechnung?: number;
 }): string {
   const ref = opts.sessionId ? ` · Ref. ${opts.sessionId.slice(-12)}` : "";
-  return `Dok.-Stand ${opts.codeStand}${ref}`;
+  const b = opts.berechnung ?? BERECHNUNGS_VERSION;
+  return `Berechnung v${b} · Dok.-Stand ${opts.codeStand}${ref}`;
+}
+
+/**
+ * Stempel für die kostenlosen Musterdokumente.
+ *
+ * Auch sie brauchen einen: Ein Muster ohne Rechenstand lässt sich mit nichts
+ * vergleichen – und genau an einem solchen Vergleich ist im Dezember 2026
+ * eine Stunde Fehlersuche hängengeblieben.
+ */
+export function musterStempel(): string {
+  return `Musterdokument · Berechnung v${BERECHNUNGS_VERSION} · Stand ${codeStand()}`;
 }

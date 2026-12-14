@@ -20,7 +20,8 @@ export async function erzeugeBauplan(
   projekt: Projekt,
   ergebnis: Ergebnis,
   /** Herkunftsvermerk (Code-Stand, Zahlungsreferenz) für den Blattfuß */
-  stempel?: string,
+  /** Pflicht: Ohne Stempel liesse sich ein Blatt keiner Berechnung zuordnen */
+  stempel: string,
   /**
    * Wenn die Wand in Abschnitte geteilt ist: Längen aller Abschnitte und der
    * Index des hier gezeigten. Auf der Baustelle liegen dann mehrere ähnliche

@@ -129,7 +129,8 @@ export async function erzeugeDokument(
   bv: Bauvorhaben,
   typ: Dokumenttyp | "gesamtliste",
   abschnitt: number,
-  stempel?: string
+  /** Pflicht: ordnet jedes Blatt seiner Berechnung zu (lib/version.ts) */
+  stempel: string
 ): Promise<Uint8Array> {
   const laengen = bv.map((p) => p.masse.laenge ?? 0);
   const lage = bv.length > 1 ? { laengen, aktiv: abschnitt } : undefined;
@@ -151,7 +152,8 @@ export async function erzeugeDokument(
 /** Alle Dokumente eines Bauvorhabens erzeugen */
 export async function erzeugeAlle(
   bv: Bauvorhaben,
-  stempel?: string
+  /** Pflicht: ordnet jedes Blatt seiner Berechnung zu (lib/version.ts) */
+  stempel: string
 ): Promise<Dokument[]> {
   const fertig: Dokument[] = [];
   for (const d of dokumentplan(bv)) {

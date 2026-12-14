@@ -3,13 +3,24 @@
  * Aufruf: node scripts/test-e2e.mjs [Port]   (Standard: 3100)
  */
 import { chromium } from "playwright";
-import { writeFileSync } from "fs";
+import { existsSync, writeFileSync } from "fs";
 
 const BASIS = `http://localhost:${process.argv[2] ?? 3100}`;
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium",
-});
+/**
+ * Browser starten.
+ *
+ * Lokal und in der Entwicklungsumgebung liegt ein Chromium an einem festen
+ * Pfad; in der CI installiert Playwright seinen eigenen. Ein fest verdrahteter
+ * Pfad liesse den Test dort scheitern, ohne dass es am Programm liegt –
+ * deshalb wird er nur benutzt, wenn er auch existiert.
+ */
+function browserOptionen() {
+  const pfad = process.env.CHROMIUM ?? "/opt/pw-browsers/chromium";
+  return existsSync(pfad) ? { executablePath: pfad } : {};
+}
+
+const browser = await chromium.launch(browserOptionen());
 const seite = await browser.newPage({
   viewport: { width: 1400, height: 1000 },
   acceptDownloads: true,

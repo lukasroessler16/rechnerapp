@@ -69,7 +69,8 @@ function sammle(abschnitte: AbschnittErgebnis[]): Sammelposten[] {
 
 export async function erzeugeGesamtliste(
   abschnitte: AbschnittErgebnis[],
-  stempel?: string
+  /** Pflicht: Ohne Stempel liesse sich ein Blatt keiner Berechnung zuordnen */
+  stempel: string
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle("Gesamt-Stückliste – Bewehrungsrechner");
