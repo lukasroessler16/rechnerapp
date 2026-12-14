@@ -356,7 +356,12 @@ export async function schriftkopf(
     try {
       const b64 = fd.logoDataUrl.split(",")[1] ?? "";
       const bytes = Buffer.from(b64, "base64");
-      const bild = fd.logoDataUrl.includes("png")
+      /*
+       * Die Bildart steht in der Kennung der data-URL, nicht irgendwo in den
+       * Daten: Ein JPEG, dessen Base64 zufällig „png" enthält, landete früher
+       * im falschen Zweig und das Logo fiel stillschweigend weg.
+       */
+      const bild = fd.logoDataUrl.startsWith("data:image/png")
         ? await doc.embedPng(bytes)
         : await doc.embedJpg(bytes);
       const maxB = mm(42);
@@ -446,7 +451,12 @@ export async function listenKopf(
     try {
       const b64 = fd.logoDataUrl.split(",")[1] ?? "";
       const bytes = Buffer.from(b64, "base64");
-      const bild = fd.logoDataUrl.includes("png")
+      /*
+       * Die Bildart steht in der Kennung der data-URL, nicht irgendwo in den
+       * Daten: Ein JPEG, dessen Base64 zufällig „png" enthält, landete früher
+       * im falschen Zweig und das Logo fiel stillschweigend weg.
+       */
+      const bild = fd.logoDataUrl.startsWith("data:image/png")
         ? await doc.embedPng(bytes)
         : await doc.embedJpg(bytes);
       const maxB = mm(35);

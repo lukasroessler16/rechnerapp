@@ -49,6 +49,7 @@ import { Projekt } from "@/lib/types";
 import { BetriebsFehler, demoErlaubt, kundenMeldung, melde } from "@/lib/betrieb";
 import { pruefeLimit } from "@/lib/ratelimit";
 import { codeStand, dokumentStempel } from "@/lib/version";
+import { pruefeLogo } from "@/lib/logo";
 
 export const runtime = "nodejs";
 
@@ -124,10 +125,14 @@ export async function POST(req: NextRequest) {
     // Schriftkopf, sonst sieht Abschnitt 3 nach einer anderen Firma aus.
     if (body.firmendaten && typeof body.firmendaten === "object") {
       const fd = body.firmendaten as Projekt["firmendaten"];
-      const logo =
-        typeof fd.logoDataUrl === "string" && fd.logoDataUrl.length < 800_000
-          ? fd.logoDataUrl
-          : undefined;
+      /*
+       * Das Logo kommt bei jedem Abruf neu vom Browser und ist damit die
+       * einzige Stelle, an der ein Kunde Dateiinhalte ins Programm bringt.
+       * Geprüft wird deshalb der Inhalt, nicht die Angabe (siehe lib/logo.ts).
+       */
+      const { logo: geprueftesLogo, grund } = pruefeLogo(fd.logoDataUrl);
+      if (grund) melde("logo", new Error(`Logo abgelehnt: ${grund}`), {});
+      const logo = geprueftesLogo?.dataUrl;
       const geprueft = validiereProjekt({ ...bauvorhaben[0], firmendaten: fd }).firmendaten;
       for (const p of bauvorhaben) {
         p.firmendaten = { ...geprueft, logoDataUrl: logo };

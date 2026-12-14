@@ -28,6 +28,7 @@ import { MAX_ABSCHNITTE, abschnittsStreifen, teilbar } from "../lib/abschnitte";
 import { dokumentplan } from "../lib/dokumente";
 import { PAYLOAD_VERSION } from "../lib/version";
 import { MUSTERPROJEKT } from "../lib/muster";
+import { LOGO_MAX_BYTES, pruefeLogo } from "../lib/logo";
 import { berechneBewehrung } from "../lib/bewehrung";
 import { pruefeProjekt } from "../lib/validierung";
 
@@ -483,6 +484,68 @@ if (!(beid > einseitig))
   throw new Error("Decke beidseits muss mehr Anschlussstahl ergeben als Decke nur links.");
 console.log(
   `Tür auf y = 0 erzwungen, neue und alte Detailwerte gültig, Decke beidseits ${beid} kg > nur links ${einseitig} kg`
+);
+
+/* ------------------------------------------------------------------ */
+/* 4e) Firmenlogo: die einzige Datei, die ein Kunde hereinreicht        */
+/* ------------------------------------------------------------------ */
+
+console.log("\n=== Logo-Prüfung ===");
+
+/*
+ * Ein 1 × 1 Punkt großes PNG. Dass es wirklich eines ist, zeigt der erste
+ * Test: Käme hier etwas anderes an, schlüge die Maßprüfung fehl.
+ */
+const PNG_1x1 =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+const gut = pruefeLogo(PNG_1x1);
+if (!gut.logo) throw new Error("Gültiges PNG wurde abgelehnt: " + gut.grund);
+if (gut.logo.art !== "png" || gut.logo.breite !== 1 || gut.logo.hoehe !== 1)
+  throw new Error(
+    `PNG falsch gelesen: ${gut.logo.art} ${gut.logo.breite}×${gut.logo.hoehe}`
+  );
+
+// Kein Logo ist kein Fehler
+if (pruefeLogo(undefined).logo !== null || pruefeLogo(undefined).grund)
+  throw new Error("Fehlendes Logo darf keine Beanstandung erzeugen.");
+
+/** Was abgelehnt werden MUSS, mit dem Grund, warum es gefährlich wäre */
+const abzulehnen: [string, unknown][] = [
+  ["kein Bild, nur Text", "data:image/png;base64,SGFsbG8gV2VsdA=="],
+  ["als JPEG deklariertes PNG", PNG_1x1.replace("image/png", "image/jpeg")],
+  ["SVG (skriptfähig)", "data:image/svg+xml;base64,PHN2Zy8+"],
+  ["fremdes Schema", "javascript:alert(1)"],
+  ["leere Daten", "data:image/png;base64,"],
+  ["kein Text", 42],
+];
+for (const [was, wert] of abzulehnen) {
+  const r = pruefeLogo(wert);
+  if (r.logo !== null) throw new Error(`Logo-Prüfung ließ durch: ${was}`);
+}
+
+/*
+ * Die Bildbombe: ein PNG, dessen Kopf 20 000 × 20 000 Punkte ankündigt.
+ * Als Datei ein paar hundert Byte, dekodiert 1,6 GB. pdf-lib würde es beim
+ * Einbetten in rohe Bildpunkte auflösen und die Funktion am Speicher
+ * sterben lassen – deshalb wird vor dem Dekodieren abgelehnt.
+ */
+const rohBytes = Buffer.from(PNG_1x1.split(",")[1], "base64");
+rohBytes.writeUInt32BE(20000, 16);
+rohBytes.writeUInt32BE(20000, 20);
+const bombe = pruefeLogo(`data:image/png;base64,${rohBytes.toString("base64")}`);
+if (bombe.logo !== null)
+  throw new Error("Bildbombe mit 20 000 × 20 000 Punkten wurde nicht abgelehnt!");
+if (!bombe.grund?.includes("Kantenlänge"))
+  throw new Error("Bildbombe wurde abgelehnt, aber mit falscher Begründung: " + bombe.grund);
+
+// Zu große Datenmenge
+const zuGross = `data:image/png;base64,${"A".repeat(LOGO_MAX_BYTES * 2 + 10)}`;
+if (pruefeLogo(zuGross).logo !== null) throw new Error("Zu großes Logo durchgelassen.");
+
+console.log(
+  "Logo: gültiges PNG erkannt (1×1), falsch deklarierte, skriptfähige und " +
+    "übergroße Bilder abgelehnt, Bildbombe vor dem Dekodieren gestoppt"
 );
 
 /* ------------------------------------------------------------------ */
