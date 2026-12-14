@@ -11,15 +11,18 @@ const flaeche = "#eef0f3";
 
 function Blatt({
   quer = false,
+  titel,
   children,
 }: {
   quer?: boolean;
+  /** Was das Blatt zeigt – ohne das ist es für Screenreader ein leeres Bild */
+  titel: string;
   children: React.ReactNode;
 }) {
   const b = quer ? 148 : 105;
   const h = quer ? 105 : 148;
   return (
-    <svg viewBox={`0 0 ${b} ${h}`} className="dokblatt" role="img">
+    <svg viewBox={`0 0 ${b} ${h}`} className="dokblatt" role="img" aria-label={titel}>
       <rect x="0.5" y="0.5" width={b - 1} height={h - 1} fill="#fff" stroke={kante} />
       {children}
     </svg>
@@ -29,7 +32,7 @@ function Blatt({
 /** Bauplan: Zeichnung mit Maßketten und Schriftkopf unten rechts */
 export function VorschauBauplan() {
   return (
-    <Blatt quer>
+    <Blatt quer titel="Vorschau Bauplan: Zeichnung mit Maßketten und Schriftkopf">
       {/* Wandansicht */}
       <rect x="18" y="26" width="86" height="34" fill={flaeche} stroke="#5a6472" strokeWidth="0.8" />
       <rect x="34" y="34" width="16" height="15" fill="#fff" stroke="#5a6472" strokeWidth="0.6" />
@@ -57,7 +60,7 @@ export function VorschauBauplan() {
 /** Biegeliste: Tabelle mit Biegeform-Skizzen je Zeile */
 export function VorschauBiegeliste() {
   return (
-    <Blatt>
+    <Blatt titel="Vorschau Biegeliste: Biegeformen mit Schenkelmaßen">
       <rect x="10" y="10" width="40" height="4" fill="#1c2430" opacity="0.75" />
       <line x1="10" y1="20" x2="95" y2="20" stroke="#5a6472" strokeWidth="0.7" />
       <rect x="10" y="24" width="85" height="6" fill={flaeche} />
@@ -92,7 +95,7 @@ export function VorschauBiegeliste() {
 /** Stückliste: Tabelle mit Mini-Skizze und Gewichtsspalten */
 export function VorschauStueckliste() {
   return (
-    <Blatt>
+    <Blatt titel="Vorschau Stückliste: Positionen mit Stückzahl und Gewicht">
       <rect x="10" y="10" width="48" height="4" fill="#1c2430" opacity="0.75" />
       <line x1="10" y1="20" x2="95" y2="20" stroke="#5a6472" strokeWidth="0.7" />
       <rect x="10" y="24" width="85" height="6" fill={flaeche} />

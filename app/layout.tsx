@@ -40,7 +40,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
         <header className="kopf">
           {/* Marke führt von überall zurück zur Startseite */}
-          <Link href="/" className="kopf-marke" aria-label="Rösch – zur Startseite">
+          {/*
+            Kein aria-label: Es würde den sichtbaren Text ersetzen statt ihn
+            zu ergänzen, und sobald beides auseinandergeht, liest ein
+            Screenreader etwas anderes vor, als dasteht. Der Inhalt der Marke
+            ist als Name eindeutig genug.
+          */}
+          <Link href="/" className="kopf-marke">
             <LogoZeile groesse={28} farbe="#ffffff" />
           </Link>
           <nav className="kopf-nav">

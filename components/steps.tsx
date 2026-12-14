@@ -9,7 +9,7 @@
  * bringt seine eigenen Eingabefelder mit – hier ist dafür nichts zu ändern.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Oeffnung, Parameter, Projekt } from "@/lib/types";
 import {
   KATEGORIEN,
@@ -81,6 +81,13 @@ function ZahlFeld({
    * leeren. Würde direkt der Zahlenwert angezeigt, schriebe React beim
    * ersten ungültigen Zwischenstand sofort den alten Wert zurück.
    */
+  /*
+   * Beschriftung und Feld werden über eine Kennung verbunden. Ohne das
+   * liest ein Screenreader nur „Eingabefeld, 2,75" vor – welches Maß das
+   * ist, bleibt offen. axe stuft das als kritisch ein, zu Recht: Es
+   * betrifft jedes Zahlenfeld im ganzen Programm.
+   */
+  const kennung = useId();
   const [text, setText] = useState(() => String(wert));
   const letzterWert = useRef(wert);
 
@@ -111,11 +118,12 @@ function ZahlFeld({
 
   return (
     <div className="feld">
-      <label>
+      <label htmlFor={kennung}>
         {label} <span className="einheit">[{einheit}]</span>
         {erklaerung && <Erklaerung thema={erklaerung} />}
       </label>
       <input
+        id={kennung}
         type="number"
         inputMode="decimal"
         className={meldung ? "ungueltig" : undefined}
@@ -407,6 +415,7 @@ export function Step3Oeffnungen({ projekt, set, nr }: StepProps) {
               <div className="feld">
                 <label>Typ</label>
                 <select
+                  aria-label="Typ der Öffnung"
                   value={o.typ}
                   onChange={(e) => {
                     const typ = e.target.value as Oeffnung["typ"];
@@ -737,6 +746,7 @@ export function Step5Parameter({ projekt, set, nr }: StepProps) {
             <Erklaerung thema="expositionsklasse" />
           </label>
           <select
+            aria-label="Expositionsklasse (Umgebungsbedingungen)"
             value={par.expositionsklasse}
             onChange={(e) => {
               const wahl = e.target.value;
@@ -767,6 +777,7 @@ export function Step5Parameter({ projekt, set, nr }: StepProps) {
               <Erklaerung thema="betonklasse" />
             </label>
             <select
+              aria-label="Betonklasse"
               value={par.betonklasse}
               onChange={(e) => setPar({ betonklasse: e.target.value })}
             >
@@ -816,6 +827,7 @@ export function Step5Parameter({ projekt, set, nr }: StepProps) {
             <Erklaerung thema="betonstahl" />
           </label>
           <select
+            aria-label="Stahlsorte"
             value={par.stahlguete}
             onChange={(e) => setPar({ stahlguete: e.target.value })}
           >
@@ -940,12 +952,17 @@ export function Step6Firmendaten({ projekt, set, nr }: StepProps) {
         </div>
         <div className="feld">
           <label>Datum</label>
-          <input type="date" value={fd.datum} onChange={text("datum")} />
+          <input aria-label="Datum" type="date" value={fd.datum} onChange={text("datum")} />
         </div>
       </div>
       <div className="feld">
         <label>Firmenlogo (PNG/JPG, max. 500 kB)</label>
-        <input type="file" accept="image/png,image/jpeg" onChange={logoLaden} />
+        <input
+          aria-label="Firmenlogo (PNG/JPG, max. 500 kB)"
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={logoLaden}
+        />
         {fd.logoDataUrl && (
           <div style={{ marginTop: 8 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -107,6 +107,7 @@ export default function Bewehrungsschritt({
                 <Erklaerung thema="lagen" />
               </label>
               <select
+                aria-label="Bewehrungslagen"
                 value={projekt.parameter.lagen}
                 onChange={(e) =>
                   set((p) => ({
@@ -253,7 +254,11 @@ function StellenBlock({
                 Lagermatte
                 <Erklaerung thema="matte" />
               </label>
-              <select value={wahl.matte} onChange={(e) => onWahl({ matte: e.target.value })}>
+              <select
+                aria-label="Lagermatte"
+                value={wahl.matte}
+                onChange={(e) => onWahl({ matte: e.target.value })}
+              >
                 <option value="auto">automatisch (kleinste ausreichende)</option>
                 {LAGERMATTEN.map((m) => (
                   <option key={m.name} value={m.name}>
@@ -275,6 +280,7 @@ function StellenBlock({
               </label>
               <div className="mit-einheit">
                 <input
+                  aria-label="Übergreifungsstoß in cm"
                   type="number"
                   min={MATTEN_STOSS_MIN / 10}
                   max={MATTEN_STOSS_MAX / 10}
@@ -307,6 +313,7 @@ function StellenBlock({
             <div className="feld">
               <label>Durchmesser</label>
               <select
+                aria-label="Durchmesser"
                 value={wahl.durchmesser}
                 onChange={(e) => onWahl({ durchmesser: Number(e.target.value) })}
               >
@@ -324,6 +331,7 @@ function StellenBlock({
               <label>Abstand</label>
               <div className="mit-einheit">
                 <input
+                  aria-label="Abstand in cm"
                   type="number"
                   min={ABSTAND_MIN / 10}
                   max={ABSTAND_MAX / 10}

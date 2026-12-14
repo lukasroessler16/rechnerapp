@@ -10,8 +10,16 @@
   --ink-soft: #5a6472;
   --line: #d9dde3;
   --accent: #e8590c;
+  /*
+   * Dasselbe Orange ist als TEXT auf Weiss zu hell: #e8590c erreicht nur
+   * 3,1:1, gefordert sind 4,5:1 (WCAG 2.2 AA). Diese dunklere Fassung
+   * erreicht 5,2:1 und bleibt erkennbar dieselbe Farbe.
+   */
+  --accent-text: #c2410c;
   --accent-ink: #ffffff;
   --ok: #2b8a3e;
+  /* als Text auf Weiss erreicht --ok nur 4,4:1 – diese Fassung 5,4:1 */
+  --ok-text: #1f7a33;
   --warn: #b54708;
   --warn-bg: #fff4e5;
   --fehler: #c92a2a;
@@ -31,7 +39,7 @@ html, body {
   line-height: 1.5;
 }
 
-a { color: var(--accent); }
+a { color: var(--accent-text); }
 
 /* ---------- Kopf / Fuß ---------- */
 .kopf {
@@ -303,7 +311,7 @@ figure.start-skizze { margin: 0; }
   cursor: pointer;
 }
 .schritte li.aktiv { background: var(--ink); border-color: var(--ink); color: #fff; }
-.schritte li.erledigt { border-color: var(--ok); color: var(--ok); }
+.schritte li.erledigt { border-color: var(--ok); color: var(--ok-text); }
 
 /* ---------- Formulare ---------- */
 h2.schritt-titel { font-size: 18px; margin: 0 0 4px; }
@@ -321,7 +329,7 @@ p.schritt-hilfe { margin: 0 0 16px; color: var(--ink-soft); font-size: 13.5px; }
   background: #fff;
   color: var(--ink);
 }
-.feld input:focus, .feld select:focus { outline: 2px solid #f3b08c; border-color: var(--accent); }
+.feld input:focus, .feld select:focus { outline: 2px solid #f3b08c; border-color: var(--accent-text); }
 .feld .hinweis { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
 
 .reihe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -360,7 +368,7 @@ p.schritt-hilfe { margin: 0 0 16px; color: var(--ink-soft); font-size: 13.5px; }
   transition: border-color 0.12s;
 }
 .karte:hover { border-color: #adb5bd; }
-.karte.gewaehlt { border-color: var(--accent); background: #fff8f3; }
+.karte.gewaehlt { border-color: var(--accent-text); background: #fff8f3; }
 .karte svg { display: block; margin: 0 auto 8px; }
 .karte .karte-titel { font-weight: 600; font-size: 14px; }
 .karte .karte-text { font-size: 12px; color: var(--ink-soft); }
@@ -458,7 +466,7 @@ p.schritt-hilfe { margin: 0 0 16px; color: var(--ink-soft); font-size: 13.5px; }
   font-family: inherit;
   line-height: 1.3;
 }
-.knopf.primaer { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.knopf.primaer { background: var(--accent); border-color: var(--accent-text); color: var(--accent-ink); }
 .knopf.primaer:hover { background: #d9480f; }
 .knopf.klein { padding: 5px 10px; font-size: 12.5px; font-weight: 500; }
 button.knopf:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -515,7 +523,7 @@ td.zahl, th.zahl { text-align: right; }
   width: 17px;
   height: 17px;
   margin: 1px 0 0;
-  accent-color: var(--accent);
+  accent-color: var(--accent-text);
   cursor: pointer;
 }
 
@@ -640,7 +648,7 @@ td.zahl, th.zahl { text-align: right; }
   transition: border-color 0.12s;
 }
 .regelwerk-knopf:hover { border-color: #adb5bd; }
-.regelwerk-knopf.aktiv { border-color: var(--accent); background: #fff8f3; }
+.regelwerk-knopf.aktiv { border-color: var(--accent-text); background: #fff8f3; }
 .regelwerk-knopf .rw-land { display: block; font-weight: 600; font-size: 14px; }
 .regelwerk-knopf .rw-norm { display: block; font-size: 11.5px; color: var(--ink-soft); }
 
@@ -661,10 +669,10 @@ td.zahl, th.zahl { text-align: right; }
   cursor: pointer;
   vertical-align: middle;
 }
-.erkl-knopf:hover { border-color: var(--accent); color: var(--accent); }
+.erkl-knopf:hover { border-color: var(--accent-text); color: var(--accent-text); }
 .erkl-knopf[aria-expanded="true"] {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent-ink);
 }
 .erkl-box {
@@ -700,7 +708,7 @@ td.zahl, th.zahl { text-align: right; }
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -949,7 +957,7 @@ table.vergleich tbody tr:last-child td {
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 520px) {
@@ -1006,13 +1014,13 @@ table.vergleich tbody tr:last-child td {
   font-weight: 600;
   cursor: pointer;
 }
-.abschnitt-reiter:hover { border-color: var(--accent); color: var(--ink); }
+.abschnitt-reiter:hover { border-color: var(--accent-text); color: var(--ink); }
 .abschnitt-reiter.aktiv {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent-ink);
 }
-.abschnitt-reiter.neu { font-weight: 500; color: var(--accent); }
+.abschnitt-reiter.neu { font-weight: 500; color: var(--accent-text); }
 /* Entfernen steht bewusst rechts und unauffällig: Es löscht Eingaben. */
 .abschnitt-weg {
   margin-left: auto;
@@ -1095,7 +1103,7 @@ table.vergleich tbody tr:last-child td {
   margin-left: 10px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   letter-spacing: 0.3px;
   white-space: nowrap;
 }
@@ -1158,7 +1166,7 @@ table.vergleich tbody tr:last-child td {
   display: inline-block;
   min-width: 20px;
   margin-right: 4px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 .stelle-zurueck {
@@ -1172,7 +1180,7 @@ table.vergleich tbody tr:last-child td {
   cursor: pointer;
   white-space: nowrap;
 }
-.stelle-zurueck:hover { color: var(--accent); }
+.stelle-zurueck:hover { color: var(--accent-text); }
 .stelle-erklaerung {
   margin: 4px 0 12px;
   font-size: 13px;
@@ -1192,7 +1200,7 @@ table.vergleich tbody tr:last-child td {
   cursor: pointer;
 }
 .art-wahl label.aktiv {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: #fff4ec;
   font-weight: 600;
 }
@@ -1215,9 +1223,9 @@ table.vergleich tbody tr:last-child td {
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.vorschlaege button:hover { border-color: var(--accent); color: var(--ink); }
+.vorschlaege button:hover { border-color: var(--accent-text); color: var(--ink); }
 .vorschlaege button.aktiv {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent);
   color: var(--accent-ink);
 }
