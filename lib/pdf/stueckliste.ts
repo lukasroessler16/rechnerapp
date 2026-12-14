@@ -4,6 +4,7 @@
  * inklusive Summenblock und Bestellhinweisen.
  */
 
+import { RESERVE_TEXT, stahlBestellmenge } from "../bestellmenge";
 import { PDFDocument } from "pdf-lib";
 import { nachGruppen } from "../gruppen";
 import { zeichneAbschnitte } from "./abschnittsgrafik";
@@ -187,7 +188,8 @@ export async function erzeugeStueckliste(
   });
   y -= 6;
   z.text(
-    `empfohlene Bestellmenge inkl. 5 % Reserve: ${de(ergebnis.gesamtgewicht * 1.05, 0)} kg`,
+    `empfohlene Bestellmenge ${RESERVE_TEXT}: ` +
+      `${de(stahlBestellmenge(ergebnis.gesamtgewicht), 0)} kg`,
     18,
     y,
     8,

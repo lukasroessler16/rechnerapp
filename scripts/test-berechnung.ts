@@ -20,6 +20,7 @@ import {
   standardMasse,
 } from "../lib/bauteile";
 import { nachGruppen } from "../lib/gruppen";
+import { STAHL_RESERVE, stahlBestellmenge } from "../lib/bestellmenge";
 import { ABSTAND_MAX, ABSTAND_MIN, DURCHMESSER } from "../lib/stahlwahl";
 import { STANDARD_GRUPPE } from "../lib/bauteile/sammler";
 import { Projekt } from "../lib/types";
@@ -1001,4 +1002,169 @@ for (const p of [wand, decke, boden, stuetze, traeger, fundament, einzel, mauer]
     throw new Error(`Payload-Roundtrip fehlgeschlagen für ${p.bauteil}`);
 }
 console.log("\nPayload-Roundtrip OK für alle Bauteile");
+/* ------------------------------------------------------------------ */
+/* 11) Invarianten über zufällige Eingaben                             */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Die Tests davor prüfen bekannte Fälle gegen bekannte Zahlen. Diese Prüfung
+ * geht umgekehrt vor: Sie wirft viele zufällige, aber gültige Eingaben in
+ * den Kern und besteht auf Aussagen, die IMMER gelten müssen – egal bei
+ * welchem Bauteil und welcher Abmessung.
+ *
+ * Solche Aussagen sind die härteste Art von Test, weil sie keinen
+ * Erwartungswert brauchen, den jemand von Hand ausgerechnet hat (und dabei
+ * denselben Denkfehler machen könnte wie der Code).
+ *
+ * Der Zufall ist bewusst reproduzierbar: Derselbe Startwert erzeugt immer
+ * dieselbe Folge. Ein Fehlschlag lässt sich damit exakt nachstellen – ein
+ * Test, der nur manchmal fehlschlägt, wird früher oder später ignoriert.
+ */
+
+/** Mulberry32 – kleiner, reproduzierbarer Zufallsgenerator */
+function zufall(samen: number) {
+  let a = samen >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const wuerfel = zufall(20261214);
+/** Zufallswert im zulässigen Bereich eines Maßfeldes, auf mm genau */
+const imBereich = (min: number, max: number, r: number) =>
+  Math.round((min + r * (max - min)) * 1000) / 1000;
+
+const DURCHLAEUFE = 240;
+let geprueft = 0;
+
+for (let i = 0; i < DURCHLAEUFE; i++) {
+  const modul = BAUTEILE[i % BAUTEILE.length];
+  const masse: Record<string, number> = {};
+  for (const f of [...modul.masse, ...(modul.zusatz?.felder ?? [])]) {
+    // Die äußersten Ränder sind eigene Testfälle (siehe oben); hier wird der
+    // übliche Bereich abgedeckt, damit die Ergebnisse vergleichbar bleiben.
+    const min = Math.max(f.min, f.standard * 0.4);
+    const max = Math.min(f.max, f.standard * 2.5);
+    masse[f.schluessel] = imBereich(Math.min(min, max), Math.max(min, max), wuerfel());
+  }
+
+  // Öffnungen nur dort, wo das Bauteil welche kennt – und immer innerhalb
+  const oeffnungen: Projekt["oeffnungen"] = [];
+  if (modul.hatOeffnungen && wuerfel() < 0.6) {
+    const laenge = masse.laenge ?? 4;
+    const hoehe = masse.hoehe ?? 2.5;
+    const b = Math.min(1.2, laenge / 3);
+    const h = Math.min(1.2, hoehe / 3);
+    oeffnungen.push({
+      id: "z1",
+      typ: "fenster",
+      x: Math.round((laenge / 2 - b / 2) * 100) / 100,
+      y: Math.round((hoehe / 2 - h / 2) * 100) / 100,
+      breite: Math.round(b * 100) / 100,
+      hoehe: Math.round(h * 100) / 100,
+    });
+  }
+
+  const projekt: Projekt = {
+    ...wand,
+    bauteil: modul.id,
+    masse,
+    details: standardDetails(modul),
+    oeffnungen,
+    parameter: { ...parameter, lagen: wuerfel() < 0.5 ? 1 : 2 },
+  };
+
+  const e = berechneBewehrung(projekt);
+  const wo = `${modul.id} (Durchlauf ${i}, ${JSON.stringify(masse)})`;
+  geprueft++;
+
+  /* --- (a) Keine Menge darf negativ oder unsinnig sein --- */
+  for (const pos of e.positionen) {
+    if (!(pos.stueck >= 1) || !Number.isFinite(pos.stueck))
+      throw new Error(`Stückzahl ${pos.stueck} bei ${wo}`);
+    if (!(pos.laenge > 0) || !(pos.gewichtGesamt >= 0))
+      throw new Error(`Länge/Gewicht nicht positiv bei ${wo}`);
+    if (!pos.gruppe || !pos.nr) throw new Error(`Position ohne Gruppe/Nummer bei ${wo}`);
+  }
+  if (!(e.gesamtgewicht >= 0) || !Number.isFinite(e.gesamtgewicht))
+    throw new Error(`Gesamtgewicht ${e.gesamtgewicht} bei ${wo}`);
+
+  /* --- (b) Die Summe der Positionen IST das Gesamtgewicht --- */
+  // Toleranz: Jede Position ist auf 2 Nachkommastellen gerundet.
+  const summe = e.positionen.reduce((a, x) => a + x.gewichtGesamt, 0);
+  if (Math.abs(summe - e.gesamtgewicht) > 0.05 + 0.01 * e.positionen.length)
+    throw new Error(
+      `Summe der Positionen ${summe.toFixed(2)} ≠ Gesamt ${e.gesamtgewicht} bei ${wo}`
+    );
+
+  /* --- (c) Netto nie größer als brutto --- */
+  const k = e.kennwerte;
+  if (k.flaecheNetto !== undefined && masse.laenge) {
+    /*
+     * Welche zwei Maße die Bewehrungsfläche aufspannen, hängt vom Bauteil ab:
+     * bei der Wand Länge × Höhe, beim Streifenfundament Länge × Breite, bei
+     * der Stützmauer Länge × Fundamentbreite. Die Schranke gilt deshalb gegen
+     * die größte der übrigen Abmessungen dieses Bauteils – scharf genug, um
+     * einen Vorzeichen- oder Faktorfehler zu fangen, und unabhängig davon,
+     * welches Maß ein künftiges Bauteil aufspannt.
+     */
+    const quer = Math.max(
+      ...modul.masse
+        .filter((f) => f.schluessel !== "laenge")
+        .map((f) => masse[f.schluessel] ?? 0)
+    );
+    if (k.flaecheNetto > masse.laenge * quer + 0.01)
+      throw new Error(
+        `Nettofläche ${k.flaecheNetto} > ${masse.laenge} × ${quer} bei ${wo}`
+      );
+  }
+  if (!(e.beton.volumen >= 0)) throw new Error(`Betonvolumen negativ bei ${wo}`);
+  if (e.beton.bestellmenge < e.beton.volumen)
+    throw new Error(`Betonbestellmenge unter dem Volumen bei ${wo}`);
+
+  /* --- (d) Eine Reserve darf die Bestellmenge nie senken --- */
+  const bestellt = stahlBestellmenge(e.gesamtgewicht);
+  if (bestellt < e.gesamtgewicht)
+    throw new Error(`Stahlbestellmenge ${bestellt} < Bedarf ${e.gesamtgewicht} bei ${wo}`);
+  if (bestellt < e.gesamtgewicht * (1 + STAHL_RESERVE) - 1e-9)
+    throw new Error(
+      `Stahlbestellmenge ${bestellt} deckt die Reserve nicht bei ${wo} ` +
+        `(nötig ${(e.gesamtgewicht * (1 + STAHL_RESERVE)).toFixed(3)})`
+    );
+
+  /* --- (e) Dieselbe Eingabe ergibt dasselbe Ergebnis --- */
+  // Ohne das wäre kein bezahlter Link reproduzierbar.
+  if (JSON.stringify(berechneBewehrung(projekt)) !== JSON.stringify(e))
+    throw new Error(`Ergebnis nicht reproduzierbar bei ${wo}`);
+
+  /* --- (f) Mehr Bauteil ergibt nicht weniger Stahl --- */
+  // Nur über die Länge geprüft: Höhe und Dicke greifen bei manchen Bauteilen
+  // in die Bemessung ein (dickere Platte = größerer Hebelarm = weniger
+  // Bewehrung), die Länge dagegen ist reine Menge.
+  if (masse.laenge !== undefined) {
+    const feld = modul.masse.find((f) => f.schluessel === "laenge");
+    const laenger = Math.min(feld?.max ?? masse.laenge * 1.5, masse.laenge * 1.5);
+    if (laenger > masse.laenge + 0.05) {
+      const groesser = berechneBewehrung({
+        ...projekt,
+        masse: { ...masse, laenge: laenger },
+      });
+      if (groesser.gesamtgewicht < e.gesamtgewicht - 0.05)
+        throw new Error(
+          `${modul.id}: ${laenger} m ergibt weniger Stahl (${groesser.gesamtgewicht}) ` +
+            `als ${masse.laenge} m (${e.gesamtgewicht})`
+        );
+    }
+  }
+}
+
+console.log(
+  `\nInvarianten OK – ${geprueft} zufällige Bauteile: keine negativen Mengen, ` +
+    `Positionssumme = Gesamt, netto ≤ brutto, Reserve senkt nie, reproduzierbar, ` +
+    `länger ergibt nie weniger.`
+);
+
 console.log("\nALLE TESTS OK");

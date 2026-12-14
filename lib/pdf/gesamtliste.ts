@@ -10,6 +10,7 @@
  * je Abschnitt abgehakt wird. Dieses Blatt ist das, was zum Händler geht.
  */
 
+import { RESERVE_TEXT, stahlBestellmenge } from "../bestellmenge";
 import { PDFDocument } from "pdf-lib";
 import { Ergebnis, Projekt } from "../types";
 import { bauteilModul } from "../bauteile";
@@ -159,7 +160,7 @@ export async function erzeugeGesamtliste(
   z.rechteck(15, y - 10, 180, 16, { fuellung: HELLGRAU });
   z.text(`BAUSTAHL GESAMT: ${de(stahlGesamt, 1)} kg`, 18, y, 10, { fett: true });
   z.text(
-    `Bestellmenge inkl. 5 % Reserve: ${de(stahlGesamt * 1.05, 0)} kg`,
+    `Bestellmenge ${RESERVE_TEXT}: ${de(stahlBestellmenge(stahlGesamt), 0)} kg`,
     110,
     y,
     8,
